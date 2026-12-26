@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#d81f2a">
+<title>Portfolio Tracker</title>
+<style>
+:root{color-scheme:light;--bg:#eef1f5;--card:#fff;--ink:#141b2d;--mut:#5d6a85;--line:#d6dce8;--acc:#3b4fd8;--up:#13794a;--dn:#b42f3a;--warn:#946200}
+@media(prefers-color-scheme:dark){:root:not([data-t=light]){color-scheme:dark;--bg:#0f1420;--card:#171e2e;--ink:#e6ebf7;--mut:#94a0bc;--line:#2a3350;--acc:#8c9bff;--up:#5fd69a;--dn:#ff8f98;--warn:#e8b84a}}
+:root[data-t=dark]{color-scheme:dark;--bg:#0f1420;--card:#171e2e;--ink:#e6ebf7;--mut:#94a0bc;--line:#2a3350;--acc:#8c9bff;--up:#5fd69a;--dn:#ff8f98;--warn:#e8b84a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#app{display:grid;grid-template-columns:190px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:18px 10px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
+aside h1.logo{margin:0 8px 22px;font:800 25px/1.02 "Avenir Next","Segoe UI",system-ui,sans-serif;letter-spacing:-.025em;color:#d81f2a}
+.logo span{display:block}.logo small{display:block;margin-top:6px;font:400 10px/1 system-ui,sans-serif;letter-spacing:.04em;color:var(--mut)}
+dialog{width:min(380px,calc(100vw - 24px));border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px}dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog label{display:block;margin:12px 0;color:var(--mut)}dialog label input{display:block;width:100%;margin-top:4px;color:var(--ink)}button.del{color:var(--dn);border-color:var(--dn)}
+aside button{all:unset;cursor:pointer;padding:8px 10px;border-radius:7px;color:var(--mut)}
+aside button[aria-current=page]{background:var(--bg);color:var(--ink);font-weight:600}
+aside button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+main{padding:22px 28px;width:100%;min-width:0}
+@media(max-width:760px){#app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border:0;border-bottom:1px solid var(--line)}aside h1{width:100%}main{padding:14px}}
+h2{font:700 22px Georgia,serif;margin:0 0 14px}h3{font-size:14px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.k .l{color:var(--mut);display:block}.k .v{font-size:22px;display:block}.k small{display:block}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.wr{color:var(--warn)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:500}button.sort{all:unset;cursor:pointer}button.sort:hover,th[aria-sort] button{color:var(--ink)}button.sort:focus-visible{outline:2px solid var(--acc)}
+input,select,button,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:0}
+button{cursor:pointer}button.p{background:var(--acc);border-color:var(--acc);color:var(--card)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--mut)}.drop.on{border-color:var(--acc);color:var(--ink)}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0}.bar i{display:block}
+.tag{border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:12px}
+body.priv .amt{filter:blur(7px)}
+#toast{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:6px;z-index:9}#toast div{background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px}
+.pos tbody tr{transition:transform .18s ease,background-color .18s ease}
+@media(hover:hover){.pos tbody tr:hover{transform:scale(1.012);background:color-mix(in srgb,var(--acc) 7%,var(--card))}}
+@media(prefers-reduced-motion:reduce){.pos tbody tr{transition:none}.pos tbody tr:hover{transform:none}}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}.charts .wide{grid-column:1/-1}@media(max-width:900px){.charts{grid-template-columns:1fr}}
+.map{position:relative;height:280px}.map div{position:absolute;border:2px solid var(--card);border-radius:6px;overflow:hidden;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.3}
+.donut{width:150px;height:150px;border-radius:50%;mask:radial-gradient(circle,#0000 54%,#000 55%)}
+.hb{display:grid;grid-template-columns:80px 1fr 70px;gap:8px;align-items:center;margin:6px 0}.hb span{overflow:hidden;text-overflow:ellipsis}.hb span:last-child{text-align:right}.hb>i{display:block;height:10px}.hb>i>i{display:block;height:100%;border-radius:3px}
+.cols{display:flex;gap:6px;align-items:flex-end;overflow-x:auto}.cols>div{flex:1;min-width:36px;text-align:center}.cols i{display:block;background:var(--acc);border-radius:3px 3px 0 0}
+button:active{filter:brightness(.92);transform:scale(.98)}body{font-size:15px;overflow-x:hidden;-webkit-tap-highlight-color:transparent}#app{display:block}
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 16px 8px}
+.brand{color:#d81f2a;font:800 19px/1.1 system-ui,sans-serif;letter-spacing:-.02em}.brand small{display:block;color:var(--mut);font:400 10px/1.4 system-ui}
+main{padding:4px 12px calc(env(safe-area-inset-bottom) + 92px)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
+nav.tabs button{border:0;background:none;min-height:52px;padding:0;color:var(--mut);font-size:12px}nav.tabs button b{display:block;font-size:20px;line-height:1.3}nav.tabs button[aria-current=page]{color:var(--acc);font-weight:600}
+nav.tabs button.add{justify-self:center;width:56px;height:56px;margin-top:-18px;border-radius:50%;background:var(--acc);color:var(--card);font-size:30px}
+button,input,select,textarea,summary,a{min-height:44px}input,select,textarea{font-size:16px;max-width:100%}button{border-radius:10px;min-width:44px}summary{display:flex;align-items:center}
+h2{font:700 20px system-ui;margin:4px 4px 12px}.card{border-radius:16px}
+.hero{padding:6px 4px 14px}.hero .v{font:700 36px/1.15 system-ui;display:block}
+.seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{grid-template-columns:1fr 1fr;gap:8px}.grid .card{margin:0}.k .v{font-size:17px;overflow-wrap:anywhere}
+.item{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-bottom:8px;padding:11px 14px;background:var(--card)}.item>span{min-width:0;overflow-wrap:anywhere}.item>span+span{text-align:right;flex:none;max-width:60%}.item small{display:block;color:var(--mut)}
+.row input,.row select{flex:1 1 100%;min-width:0!important}.full{width:100%;margin:6px 0}
+dialog{position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:520px;max-height:90dvh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px)}
+dialog.tall{height:94dvh;max-height:94dvh}dialog label input,dialog label select{display:block;width:100%}dialog label{display:block;margin:10px 0}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.kv span:last-child{text-align:right;overflow-wrap:anywhere}
+#toast{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px)}.tst{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;margin-top:8px}
+.charts{display:block}.map{height:260px}.hb{min-height:44px;grid-template-columns:70px 1fr 66px}.cols{gap:3px;overflow:visible}.cols>div{min-width:0;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;font-size:10px}
+.map>div{font-size:12px}ul{padding-left:18px;overflow-wrap:anywhere}#errbar{padding-top:calc(env(safe-area-inset-top) + 9px)!important}
+</style></head><body>
+<header><div class="brand">Portfolio Tracker<small>by wikiss</small></div><button id="eye" aria-label="Skrýt nebo zobrazit částky">👁</button></header>
+<div id="app"><main id="main"><p class="mut">Načítám aplikaci…</p></main></div><nav class="tabs" id="nav"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* Záchytná síť: jakákoli chyba (i syntaktická v hlavním skriptu) se ukáže červeným pruhem */
+(function(){function bar(m){var b=document.getElementById('errbar');if(!b){b=document.createElement('div');b.id='errbar';b.setAttribute('role','alert');b.style.cssText='position:fixed;top:0;left:0;right:0;background:#b42f3a;color:#fff;padding:9px 14px;z-index:99;font:13px system-ui,sans-serif';document.body.appendChild(b)}b.textContent='⚠ Chyba aplikace: '+m+' — pošlete mi tento text.'}
+window.addEventListener('error',function(e){bar((e.message||'neznámá chyba')+(e.lineno?' (řádek '+e.lineno+')':''))});
+window.addEventListener('unhandledrejection',function(e){bar(String(e.reason&&e.reason.message||e.reason))});
+window.addEventListener('load',function(){if(typeof XLSX==='undefined')bar('knihovna SheetJS se nenačetla (offline nebo blokováno), import souborů nebude fungovat')})})();
+</script>
+<script src="xlsx.full.min.js"></script>
+<script>
+'use strict';
+/* ===== utils ===== */
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='class')e.className=v;else if(x.startsWith('on'))e[x]=v;else if(v!==false&&v!=null)e.setAttribute(x,v)}e.append(...k.flat(Infinity).filter(x=>x!=null&&x!==false));return e};
+const nf=(n,d=2)=>n.toLocaleString('cs-CZ',{maximumFractionDigits:d});
+const fdate=s=>new Date(s).toLocaleDateString('cs-CZ');
+const num=v=>typeof v==='number'?v:parseFloat(String(v??'').replace(/[\s\u00a0]/g,'').replace(',','.'))||0;
+const iso=v=>{if(v instanceof Date)return v.toISOString();if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toISOString();
+  let s=String(v??'').trim();const m=s.match(/^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})(?:[ T](\d{1,2}:\d{2}(?::\d{2})?))?/);
+  if(m){let t=m[4]||'0:00:00';if(t.length<=5)t+=':00';s=`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}T${t.padStart(8,'0')}`}else s=s.replace(' ','T');
+  const d=new Date(/Z|[+-]\d\d:?\d\d$/.test(s)||!s.includes('T')?s:s+'Z');return isNaN(d)?null:d.toISOString()};
+const toast=m=>{const d=el('div',{},m);([...document.querySelectorAll('dialog[open]')].pop()||$t).append(d);d.className='tst';setTimeout(()=>d.remove(),Math.max(4500,m.length*70))};
+const SET=(()=>{try{return{cur:'CZK',fh:'',sheet:'',method:'fifo',theme:'',priv:false,...JSON.parse(localStorage.getItem('pt2_set')||'{}')}}catch{return{cur:'CZK',fh:'',sheet:'',method:'fifo',theme:'',priv:false}}})();
+const saveSet=()=>{try{localStorage.setItem('pt2_set',JSON.stringify(SET))}catch{}document.body.classList.toggle('priv',SET.priv);if(SET.theme)document.documentElement.dataset.t=SET.theme;else delete document.documentElement.dataset.t};
+const $t=document.getElementById('toast');
+
+/* ===== IndexedDB (schéma v1; migrace se přidávají do onupgradeneeded podle oldVersion) ===== */
+const DB=new Promise((res,rej)=>{const r=indexedDB.open('pt2',1);r.onupgradeneeded=e=>{const d=r.result;if(e.oldVersion<1){d.createObjectStore('tx',{keyPath:'id'});d.createObjectStore('batches',{keyPath:'id'});d.createObjectStore('kv')}};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const rq=r=>new Promise((s,j)=>{r.onsuccess=()=>s(r.result);r.onerror=()=>j(r.error)});
+const st=async(n,m='readonly')=>(await DB).transaction(n,m).objectStore(n);
+const dbAll=async n=>rq((await st(n)).getAll());
+const dbPut=async(n,v,k)=>rq((await st(n,'readwrite')).put(v,k));
+const dbGet=async(n,k)=>rq((await st(n)).get(k));
+async function dbMany(n,put=[],del=[]){const d=await DB;return new Promise((s,j)=>{const t=d.transaction(n,'readwrite'),o=t.objectStore(n);put.forEach(v=>o.put(v));del.forEach(k=>o.delete(k));t.oncomplete=s;t.onerror=()=>j(t.error)})}
+
+/* ===== import: pomocné funkce a pluginy brokerů ===== */
+const tbl=(rows,need)=>{const h=rows.findIndex(r=>need.every(n=>r.some(c=>n.test(String(c).trim()))));if(h<0)return null;
+  const head=rows[h].map(c=>String(c).trim());
+  const o=rows.slice(h+1).map((r,i)=>{const g=re=>r[head.findIndex(x=>re.test(x))]??'';g.row=h+i+2;g.empty=r.every(c=>c==='');return g}).filter(g=>!g.empty);o.head=head;return o};
+const IDS={ENA:'ethena',BTC:'bitcoin',ETH:'ethereum',SOL:'solana',ADA:'cardano',XRP:'ripple',LTC:'litecoin',DOGE:'dogecoin',DOT:'polkadot',LINK:'chainlink',USDC:'usd-coin',USDT:'tether',BNB:'binancecoin',AVAX:'avalanche-2',XLM:'stellar',BCH:'bitcoin-cash',TRX:'tron',ATOM:'cosmos',SHIB:'shiba-inu',UNI:'uniswap',XMR:'monero'};
+const FIAT=['CZK','EUR','USD'];
+const BROKERS=[
+{id:'xtb',name:'XTB',docs:'Report .xlsx: Cash Operations (obchody, dividendy, vklady, úroky) + Open Positions (aktuální ceny a kontrola množství).',
+ detect:S=>S.some(s=>tbl(s.rows,[/^ticker$/i,/^value$/i,/^net profit$/i]))?3:S.some(s=>tbl(s.rows,[/^type$/i,/^time$/i,/^amount$/i,/^id$/i]))?3:0,
+ parse(S,f){const tx=[],err=[],prices={},rep={},snap={},net={};let rdate=null,hasCash=false;
+  const xs=t=>String(t||'').trim().replace(/\.US$/i,''),RE=/(OPEN|CLOSE)\s+(BUY|SELL)\s+(?:(\S+)\s+)?([\d.,]+)(?:\s*\/\s*[\d.,]+)?\s*@\s*([\d.,]+)/i;
+  const divs=[],whts=[];
+  for(const s of S){
+   const hd=s.rows.find(r=>/as of|date to/i.test(String(r[0]))&&typeof r[1]==='number');if(hd&&!rdate)rdate=iso(hd[1]);
+   const o=tbl(s.rows,[/^ticker$/i,/^value$/i,/^net profit$/i]);
+   if(o){for(const g of o){if(!g(/^category$/i)||g(/^type$/i))continue;const sym=xs(g(/^ticker$/i)),q=num(g(/^volume$/i)),v=num(g(/^value$/i));
+     if(!sym||q<=0)continue;rep[sym]=(rep[sym]||0)+q;const x=snap[sym]??={q:0,v:0,p:0};x.q+=q;x.v+=v;x.p+=num(g(/^net profit$/i));
+     prices['s:'+sym]={p:snap[sym].v/snap[sym].q,ccy:'CZK',src:'XTB report'}}continue}
+   const c=tbl(s.rows,[/^type$/i,/^time$/i,/^amount$/i,/^id$/i]);
+   if(!c)continue;hasCash=true;
+   for(const g of c){const t=String(g(/^type$/i)).trim();if(!t||/^total$/i.test(t))continue;
+    const d=iso(g(/^time$/i));if(!d){err.push({file:f,sheet:s.name,row:g.row,msg:'Chybné datum ve sloupci Time: '+g(/^time$/i)});continue}
+    const amt=num(g(/^amount$/i)),tk=xs(g(/^ticker$/i)),cm=String(g(/^comment$/i)),id=String(g(/^id$/i)).trim();
+    const base={acct:'XTB',date:d,sym:tk,name:String(g(/^instrument$/i)).trim()||tk,cls:'akcie',ccy:'CZK',pccy:'CZK',src:'XTB',key:'cash|'+(id||[t,d,amt].join('|')),note:cm.slice(0,80)};
+    if(/^stock (purchase|sell|sale)$/i.test(t)){const m=cm.match(RE);
+      if(!m){err.push({file:f,sheet:s.name,row:g.row,msg:`Nelze přečíst komentář obchodu „${cm}“ (čekám např. „OPEN BUY TICKER 1 @ 18.7“)`});continue}
+      const buy=/purchase/i.test(t);if((buy&&/SELL/i.test(m[2]))||(!buy&&/SELL/i.test(m[2]))){err.push({file:f,sheet:s.name,row:g.row,msg:'Krátká pozice (SELL) není podporována: '+cm});continue}
+      const q=num(m[4]);if(!(q>0)||!tk){err.push({file:f,sheet:s.name,row:g.row,msg:'Chybí množství nebo ticker: '+cm});continue}
+      tx.push({...base,type:buy?'buy':'sell',qty:q,price:Math.abs(amt)/q,amt:Math.abs(amt)});net[tk]=(net[tk]||0)+(buy?q:-q)}
+    else if(/^dividend$/i.test(t))divs.push({...base,type:'dividend',amt,tax:0,taxCcy:'CZK',ms:Date.parse(d)});
+    else if(/^withholding tax$/i.test(t))whts.push({...base,type:'tax',amt:Math.abs(amt),ms:Date.parse(d)});
+    else if(/^deposit$/i.test(t))tx.push({...base,type:'deposit',amt:Math.abs(amt)});
+    else if(/^withdraw/i.test(t))tx.push({...base,type:'withdrawal',amt:Math.abs(amt)});
+    else if(/^free funds interest tax$/i.test(t))tx.push({...base,type:'tax',amt:Math.abs(amt)});
+    else if(/^free funds interest$/i.test(t))tx.push({...base,type:'interest',amt});
+    else err.push({file:f,sheet:s.name,row:g.row,msg:`Neznámý typ operace „${t}“ – řádek nebyl importován`})}}
+  for(const w of whts){const d=divs.find(x=>x.sym===w.sym&&!x.tax&&Math.abs(x.ms-w.ms)<12e4);if(d){d.tax=w.amt;d.amt-=w.amt}else tx.push(w)}
+  tx.push(...divs.map(({ms,...x})=>x));
+  if(!hasCash){for(const[sym,x]of Object.entries(snap))tx.push({acct:'XTB',date:rdate||new Date().toISOString(),type:'opening_balance',sym,name:sym,cls:'akcie',qty:x.q,price:(x.v-x.p)/x.q,pccy:'CZK',ccy:'CZK',src:'XTB',noHistory:true,key:'open|'+sym});
+    err.push({file:f,sheet:'',row:0,msg:'Soubor neobsahuje list Cash Operations – pozice vloženy jako snímek bez historie (časový test nelze určit)',info:1})}
+  else for(const sym of new Set([...Object.keys(rep),...Object.keys(net)])){const a=net[sym]||0,b=rep[sym]||0;if(Math.abs(a-b)>1e-6)err.push({file:f,sheet:'',row:0,msg:`Nesoulad množství ${sym}: z operací ${nf(a,6)}, v Open Positions ${nf(b,6)} – chybí část historie?`})}
+  const rt=rdate?Date.parse(rdate):Date.now();Object.values(prices).forEach(p=>p.t=rt);
+  return{tx,err,prices}}},
+{id:'t212',name:'Trading 212',docs:'CSV export; sloupce Action, Time, ISIN, Ticker, No. of shares, Price / share, Total (měna), ID.',
+ detect:S=>S.some(s=>tbl(s.rows,[/^action$/i,/^no\. of shares$/i]))?3:0,
+ parse(S,f){const tx=[],err=[];
+  for(const s of S){const t=tbl(s.rows,[/^action$/i,/^no\. of shares$/i]);if(!t)continue;
+   const accD=((t.head.find(h=>/^total/i.test(h))||'').match(/\(([A-Z]{3})\)/)||[])[1]||'EUR';
+   for(const g of t){const a=String(g(/^action$/i)).trim();if(!a)continue;const date=iso(g(/^time/i));
+    if(!date){err.push({file:f,sheet:s.name,row:g.row,msg:'Chybné datum ve sloupci Time: '+g(/^time/i)});continue}
+    const acc=String(g(/^currency \(total\)$/i)).trim().toUpperCase()||accD;const qty=num(g(/^no\. of shares$/i)),total=num(g(/^total$/i)),pps=num(g(/^price \/ share$/i)),id=String(g(/^id$/i)).trim();
+    const pc=String(g(/^currency \(price/i)).toUpperCase().replace('GBPENCE','GBX')||acc;
+    const base={acct:'T212',date,sym:String(g(/^ticker$/i)).trim(),isin:String(g(/^isin$/i)).trim(),name:String(g(/^name$/i)).trim(),cls:'akcie',src:'T212',ccy:acc,fee:num(g(/^currency conversion fee/i))};
+    let o;
+    if(/split/i.test(a))o={type:'split',qty:/open/i.test(a)?qty:-qty};
+    else if(/buy/i.test(a))o={type:'buy',qty,price:pps,pccy:pc,amt:Math.abs(total)};
+    else if(/sell/i.test(a))o={type:'sell',qty,price:pps,pccy:pc,amt:Math.abs(total)};
+    else if(/dividend/i.test(a))o={type:'dividend',qty,price:pps,pccy:pc,amt:total,tax:num(g(/^withholding tax$/i)),taxCcy:String(g(/^currency \(withholding/i)).trim().toUpperCase()||acc};
+    else if(/deposit/i.test(a))o={type:'deposit',amt:Math.abs(total)};
+    else if(/withdraw/i.test(a))o={type:'withdrawal',amt:Math.abs(total)};
+    else if(/interest/i.test(a))o={type:'interest',amt:total};
+    else if(/currency conversion/i.test(a))o={type:'fx',amt:total};
+    else{err.push({file:f,sheet:s.name,row:g.row,msg:'Neznámá akce „'+a+'“ – řádek nebyl importován'});continue}
+    tx.push({...base,...o,key:id||[a,date,base.sym,qty].join('|')})}}
+  return{tx,err,prices:{}}}},
+{id:'anycoin',name:'Anycoin',docs:'CSV výpis pohybů (Date, Type, Amount, Currency, Order ID, anycoin TX ID): vklady, obchody (platba + plnění), výběry. Jiné rozložení sloupců zpracuje tolerantní záložní parser.',
+ detect:S=>S.some(s=>tbl(s.rows,[/^date$/i,/^type$/i,/^amount$/i,/^currency$/i,/^anycoin tx id$/i]))?3:S.some(s=>tbl(s.rows,[/^(symbol|currency|měna|mena|coin|asset)$/i,/^(volume|amount|množství|mnozstvi|částka|castka)$/i]))?1:0,
+ parse(S,f){const ex=anyExact(S,f);if(ex)return ex;const tx=[],err=[];const ID=/^(order ?id|uid|id)$/i,CUR=/^(symbol|currency|měna|mena|coin|asset)$/i,AMT=/^(volume|amount|množství|mnozstvi|částka|castka)$/i,DATE=/^(date|datum)/i,TYP=/^(type|typ)$/i;
+  for(const s of S){const t=tbl(s.rows,[CUR,AMT]);if(!t)continue;const G={};
+   t.forEach((g,i)=>{const k=g(ID)||g(DATE)||('r'+i);(G[k]??=[]).push({g,c:String(g(CUR)).trim().toUpperCase(),v:num(g(AMT))})});
+   for(const [k,l] of Object.entries(G)){
+    const typ=String(l[0].g(TYP)).toLowerCase(),date=iso(l[0].g(DATE));
+    if(!date){err.push({file:f,sheet:s.name,row:l[0].g.row,msg:'Chybné datum: '+l[0].g(DATE)});continue}
+    const fiat=l.filter(x=>FIAT.includes(x.c)),coins=l.filter(x=>x.c&&!FIAT.includes(x.c)&&x.v);
+    const paid=Math.abs(fiat.reduce((n,x)=>n+x.v,0)),fc=fiat[0]?.c||'CZK';
+    const kind=/stak|reward|odměn|odmen/.test(typ)?'staking_reward':/trade|buy|sell|nákup|nakup|prodej|obchod|^$/.test(typ)?'trade':/deposit|vklad/.test(typ)?'in':/withdraw|výběr|vyber/.test(typ)?'out':null;
+    if(kind===null){err.push({file:f,sheet:s.name,row:l[0].g.row,msg:'Neznámý typ „'+typ+'“ – řádek nebyl importován (nic se nepřeskakuje potichu)'});continue}
+    if(!coins.length&&fiat.length){tx.push({acct:'Anycoin',date,type:kind==='out'?'withdrawal':'deposit',cls:'krypto',ccy:fc,amt:paid,src:'Anycoin',key:k+'|fiat'});continue}
+    for(const x of coins){const sym=IDS[x.c]||x.c.toLowerCase();
+     const ty=kind==='staking_reward'?'staking_reward':kind==='in'?'transfer_in':kind==='out'?'transfer_out':x.v>0?'buy':'sell';
+     const single=coins.length===1&&fiat.length&&paid>0;
+     if(ty==='buy'||ty==='sell'){if(!single)err.push({file:f,sheet:s.name,row:x.g.row,msg:`${x.c}: výměna bez jednoznačné ceny v CZK/EUR – nákladová cena 0, doplňte ručně`})}
+     if(!IDS[x.c])err.push({file:f,sheet:s.name,row:x.g.row,msg:`${x.c}: neznámé CoinGecko ID, použito „${sym}“ – ověřte v Instrumentech`,info:1});
+     tx.push({acct:'Anycoin',date,type:ty,sym,name:x.c,cls:'krypto',qty:Math.abs(x.v),price:single?paid/Math.abs(x.v):0,pccy:fc,ccy:fc,src:'Anycoin',key:k+'|'+x.c+'|'+x.v})}}}
+  return{tx,err,prices:{}}}}];
+function anyExact(S,f){let any=false;const tx=[],err=[],wd={};
+  for(const s of S){const t=tbl(s.rows,[/^date$/i,/^type$/i,/^amount$/i,/^currency$/i,/^anycoin tx id$/i]);if(!t)continue;any=true;const orders={};let blk=0;
+    for(const g of t){const ty=String(g(/^type$/i)).trim().toLowerCase();if(!ty)continue;const date=iso(g(/^date$/i)),amt=num(g(/^amount$/i)),cur=String(g(/^currency$/i)).trim().toUpperCase(),oid=String(g(/^order id$/i)).trim(),id=String(g(/^anycoin tx id$/i)).trim()||[ty,date,amt,cur].join('|');
+      if(!date||!cur){err.push({file:f,sheet:s.name,row:g.row,msg:'Chybné datum nebo měna: '+g(/^date$/i)+' / '+cur});continue}
+      const base={acct:'Anycoin',date,cls:'krypto',src:'Anycoin'},sy=c=>IDS[c]||c.toLowerCase(),fiat=FIAT.includes(cur);
+      if(!IDS[cur]&&!fiat&&!err.some(e=>e.msg.startsWith(cur+':')))err.push({file:f,sheet:s.name,row:g.row,msg:`${cur}: neznámé CoinGecko ID, použito „${cur.toLowerCase()}“ – živá cena bude chybět, zadejte ji ručně`,info:1});
+      if(ty==='withdrawal_block'||ty==='withdrawal_unblock'){blk++;continue}
+      if(ty==='trade payment'||ty==='trade fill'){(orders[oid||id]??=[]).push({ty,date,amt,cur,id,row:g.row});continue}
+      if(ty==='deposit'){if(fiat)tx.push({...base,type:'deposit',ccy:cur,amt:Math.abs(amt),key:'dep|'+id});else{tx.push({...base,type:'transfer_in',sym:sy(cur),name:cur,qty:Math.abs(amt),price:0,pccy:'CZK',ccy:'CZK',key:'dep|'+id});err.push({file:f,sheet:s.name,row:g.row,msg:`Vklad ${cur}: nákladová cena není v exportu, doplňte ručně`})}continue}
+      if(ty==='withdrawal'){if(fiat)tx.push({...base,type:'withdrawal',ccy:cur,amt:Math.abs(amt),key:'wd|'+id});else{tx.push({...base,type:'transfer',sym:sy(cur),name:cur,qty:Math.abs(amt),ccy:'CZK',note:'Výběr z Anycoinu do vlastní peněženky',key:'wd|'+id});wd[cur]=(wd[cur]||0)+Math.abs(amt)}continue}
+      if(/stak|reward|odměn|odmen/.test(ty)&&!fiat){tx.push({...base,type:'staking_reward',sym:sy(cur),name:cur,qty:Math.abs(amt),price:0,pccy:'CZK',ccy:'CZK',key:'stk|'+id});continue}
+      err.push({file:f,sheet:s.name,row:g.row,msg:`Neznámý typ „${ty}“ – řádek nebyl importován`})}
+    for(const[oid,l]of Object.entries(orders)){const pay=l.find(x=>x.ty==='trade payment'),fill=l.find(x=>x.ty==='trade fill');
+      if(!pay||!fill){err.push({file:f,sheet:s.name,row:l[0].row,msg:`Objednávka ${oid}: chybí ${pay?'plnění (trade fill)':'platba (trade payment)'} – obchod nebyl importován`});continue}
+      const date=fill.date>pay.date?fill.date:pay.date,base={acct:'Anycoin',date,cls:'krypto',src:'Anycoin'},pf=FIAT.includes(pay.cur),ff=FIAT.includes(fill.cur),sy=c=>IDS[c]||c.toLowerCase();
+      if(pf&&!ff){const q=Math.abs(fill.amt),c=Math.abs(pay.amt);tx.push({...base,type:'buy',sym:sy(fill.cur),name:fill.cur,qty:q,price:c/q,pccy:pay.cur,ccy:pay.cur,amt:c,key:'trade|'+fill.id})}
+      else if(!pf&&ff){const q=Math.abs(pay.amt),c=Math.abs(fill.amt);tx.push({...base,type:'sell',sym:sy(pay.cur),name:pay.cur,qty:q,price:c/q,pccy:fill.cur,ccy:fill.cur,amt:c,key:'trade|'+fill.id})}
+      else if(!pf&&!ff){tx.push({...base,type:'sell',sym:sy(pay.cur),name:pay.cur,qty:Math.abs(pay.amt),price:0,pccy:'CZK',ccy:'CZK',key:'trade|'+pay.id},{...base,type:'buy',sym:sy(fill.cur),name:fill.cur,qty:Math.abs(fill.amt),price:0,pccy:'CZK',ccy:'CZK',key:'trade|'+fill.id});
+        err.push({file:f,sheet:s.name,row:pay.row,msg:`Výměna ${pay.cur} → ${fill.cur} (objednávka ${oid}): cena v Kč není v exportu, nákladová cena je 0 – doplňte ručně`})}
+      else err.push({file:f,sheet:s.name,row:pay.row,msg:`Objednávka ${oid}: výměna dvou fiat měn není podporována`})}
+    if(blk)err.push({file:f,sheet:s.name,row:0,msg:`${blk} řádků blokace a odblokování výběru ignorováno (nemění zůstatek)`,info:1})}
+  if(!any)return null;
+  if(Object.keys(wd).length)err.push({file:f,sheet:'',row:0,msg:'Vybráno z Anycoinu do vlastní peněženky (držení se tím nemění, nákupní cena i datum zůstávají): '+Object.entries(wd).map(([c,v])=>nf(v,8)+' '+c).join(', '),info:1});
+  err.push({file:f,sheet:'',row:0,msg:'Export neobsahuje poplatky: nákladová cena = zaplacená částka (poplatek je v ceně)',info:1});
+  return{tx,err,prices:{}}}
+const quiet=fn=>{const ce=console.error;console.error=()=>{};try{return fn()}finally{console.error=ce}};/* SheetJS hlásí u některých .xlsx neškodné „Bad uncompressed size“ */
+const readFile=async f=>{const buf=/\.csv$/i.test(f.name)?null:await f.arrayBuffer();const wb=buf?quiet(()=>XLSX.read(buf)):XLSX.read(await f.text(),{type:'string',raw:true});
+  return wb.SheetNames.map(n=>({name:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true})}))};
+function finalize(list,batch){const cnt={};return list.map(x=>{const k=x.acct+'|'+x.key;const n=cnt[k]=(cnt[k]||0)+1;const h=k+(n>1?'#'+n:'');
+  const{key,...r}=x;return{qty:0,price:0,amt:0,fee:0,tax:0,pccy:x.ccy,...r,id:h,hash:h,batch}})}
+
+/* ===== výpočty: FIFO loty, pozice, realizované zisky, dividendy ===== */
+const S={tx:[],batches:[],px:{},man:{},diag:{},R:{},calc:null,view:'sum',last:0};
+const MISS=new Set();
+const cz=c=>{if(c==='CZK')return 1;if(c==='GBX')return cz('GBP')/100;const r=S.R[c]&&S.R.CZK?S.R.CZK/S.R[c]:0;if(!r&&c)MISS.add(c);return r};
+function compute(){MISS.clear();const depBy={};const L={},stash={},real=[],divs=[],warn=[],meta={};let dep=0,fees=0;
+  const T=[...S.tx].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:((a.type==='split'&&a.qty<0)?0:1)-((b.type==='split'&&b.qty<0)?0:1));
+  for(const x of T){
+    {const cc=x.cls==='krypto'?'krypto':'akcie';if(x.type==='deposit'){dep+=x.amt*cz(x.ccy);depBy[cc]=(depBy[cc]||0)+x.amt*cz(x.ccy)}else if(x.type==='withdrawal'){dep-=x.amt*cz(x.ccy);depBy[cc]=(depBy[cc]||0)-x.amt*cz(x.ccy)}}
+    fees+=(x.fee||0)*cz(x.ccy);
+    if(x.type==='dividend'){divs.push({cls:x.cls||'akcie',date:x.date,sym:x.sym,net:x.amt*cz(x.ccy),tax:(x.tax||0)*cz(x.taxCcy||x.ccy)});continue}
+    if(!x.sym||!['buy','sell','opening_balance','transfer_in','transfer_out','staking_reward','airdrop','split'].includes(x.type))continue;
+    const k=(x.cls==='krypto'?'c:':x.cls==='P2P'?'p:':'s:')+x.sym,ls=L[k]??=[];
+    const m=meta[k]??={key:k,sym:x.sym,cls:x.cls,name:x.name||x.sym,pccy:x.pccy||'CZK'};if(x.name)m.name=x.name;if(x.isin)m.isin=x.isin;if((x.type==='buy'||x.type==='sell')&&x.price>0&&(!m.last||x.date>=m.last.date))m.last={p:x.price,ccy:x.pccy||'CZK',date:x.date};if(x.pccy&&!x.adj&&x.type!=='split')m.pccy=x.pccy;
+    if(['buy','opening_balance','transfer_in','staking_reward','airdrop'].includes(x.type)){
+      ls.push({date:x.date,qty:x.qty,cost:x.type==='staking_reward'||x.type==='airdrop'?0:x.price,pccy:x.pccy||'CZK',nh:x.type==='opening_balance'||!!x.noHistory})}
+    else if(x.type==='split'){
+      if(x.qty<0)stash[k]=ls.splice(0);
+      else{const old=stash[k]||[],tot=old.reduce((n,l)=>n+l.qty,0);
+        if(tot>0){const r=x.qty/tot;old.forEach(l=>ls.push({...l,qty:l.qty*r,cost:l.cost/r}))}
+        else{ls.push({date:x.date,qty:x.qty,cost:0,pccy:'CZK',nh:true});warn.push(`Split ${x.sym}: chybí protistrana „close“, lot bez nákladu`)}
+        delete stash[k]}}
+    else{
+      if(SET.method==='avg'&&ls.length>1){const q=ls.reduce((n,l)=>n+l.qty,0),c=ls.reduce((n,l)=>n+l.qty*l.cost*cz(l.pccy),0);ls.splice(0,ls.length,{date:ls[0].date,qty:q,cost:c/q,pccy:'CZK',nh:ls.some(l=>l.nh)})}
+      let r=x.qty,cost=0,first=null,nh=false;
+      while(r>1e-12&&ls.length){const l=ls[0],t=Math.min(l.qty,r);cost+=t*l.cost*cz(l.pccy);first??=l.date;nh=nh||l.nh;l.qty=+(l.qty-t).toFixed(14);r=+(r-t).toFixed(14);if(l.qty<=1e-12)ls.shift()}
+      if(r>1e-9)warn.push(`Prodej bez nákupu: ${x.sym} ${nf(r,8)} ks (${fdate(x.date)}) – chybí historie, doplňte nákup nebo opening_balance`);
+      if(x.type==='sell')real.push({inc:r>1e-9,date:x.date,sym:x.sym,cls:x.cls,qty:x.qty,proceeds:x.qty*x.price*cz(x.pccy),cost,held:first?Math.floor((new Date(x.date)-new Date(first))/864e5):null,nh})}
+  }
+  const pos=[];for(const[k,ls]of Object.entries(L)){const qty=ls.reduce((n,l)=>n+l.qty,0);if(qty<=1e-9)continue;
+    const cost=ls.reduce((n,l)=>n+l.qty*l.cost*cz(l.pccy),0);pos.push({...meta[k],qty,cost,first:ls.map(l=>l.date).sort()[0],nh:ls.some(l=>l.nh),lots:ls})}
+  if(MISS.size)warn.unshift(`Chybí kurz pro měnu: ${[...MISS].join(', ')}. Částky v ní se zatím počítají jako 0 – obnovte kurzy (Nastavení) nebo zkontrolujte připojení.`);
+  S.calc={pos,real,divs,warn,dep,depBy,fees}}
+
+/* ===== zobrazení částek ===== */
+const money=n=>{const c=cz(SET.cur)||1,x=n/c;return el('span',{class:'amt'},x.toLocaleString('cs-CZ',{style:'currency',currency:SET.cur,maximumFractionDigits:Math.abs(x)<1000?2:0}))};
+const sgn=(n,txt)=>el('span',{class:n>=0?'up':'dn'},n>=0?'▲ ':'▼ ',txt);
+const pct=(n,b)=>b?(n>=0?'+':'')+nf(n/b*100,2)+' %':'–';
+const inScope=(cls,sc)=>!sc||sc==='all'||(sc==='krypto'?cls==='krypto':cls!=='krypto');
+function totals(sc){let val=0,cost=0,day=0,miss=0;const by={};
+  for(const p of S.calc.pos){if(!inScope(p.cls,sc))continue;const px=PX(p);if(!px||!cz(px.ccy)){miss++;p.val=null;continue}const z=cz(px.ccy);p.val=p.qty*px.p*z;val+=p.val;cost+=p.cost;by[p.cls]=(by[p.cls]||0)+p.val;if(px.prev)day+=p.qty*(px.p-px.prev)*z}
+  return{val,cost,day,miss,by}}
+const PX=p=>S.man[p.key]||S.px[p.key]||(p.last?{p:p.last.p,ccy:p.last.ccy,t:+new Date(p.last.date),src:'poslední obchod, odhad',est:true}:null);
+const kpi=(l,v,sub)=>el('div',{class:'card k'},el('span',{class:'l'},l),el('b',{class:'v'},v),sub?el('small',{},sub):null);
+
+/* ===== pohledy ===== */
+function kpiRow(sc){const c=S.calc,t=totals(sc),R=c.real.filter(r=>!r.inc&&inScope(r.cls,sc)),real=R.reduce((n,r)=>n+r.proceeds-r.cost,0),unr=t.val-t.cost,
+  d12=c.divs.filter(d=>inScope(d.cls,sc)&&Date.now()-new Date(d.date)<365*864e5).reduce((n,d)=>n+d.net,0),dep=sc==='all'?c.dep:(c.depBy[sc]||0),cards=[
+  kpi('Hodnota pozic',money(t.val),t.miss?el('span',{class:'wr'},`bez ceny: ${t.miss}`):null),
+  kpi('Denní změna',t.day||t.val?sgn(t.day,[money(Math.abs(t.day))]):'–',t.val?pct(t.day,t.val-t.day):null),
+  kpi('Nerealizovaný zisk',sgn(unr,[money(Math.abs(unr))]),pct(unr,t.cost)),
+  kpi('Realizovaný zisk (orient.)',sgn(real,[money(Math.abs(real))]),'FIFO, dnešní kurz'+(c.real.some(r=>r.inc&&inScope(r.cls,sc))?' · bez neúplných prodejů':'')),
+  kpi('Celkový zisk',sgn(unr+real,[money(Math.abs(unr+real))]),'nerealizovaný + realizovaný')];
+  if(sc!=='krypto')cards.push(kpi('Dividendy 12 měsíců (čisté)',money(d12)));
+  cards.push(kpi('Vloženo (vklady − výběry)',money(dep)));return el('div',{class:'grid'},cards)}
+const COL={akcie:'#3b4fd8',krypto:'#e08a1e',P2P:'#13a37a'};const CLN={akcie:'Akcie a ETF',krypto:'Krypto',P2P:'Investown'};
+function vSum(){const m=el('div'),t=totals(),c=S.calc;
+  m.append(el('h2',{},'Souhrn'));
+  if(!S.tx.length){m.append(el('div',{class:'card'},el('h3',{},'Zatím tu nic není'),el('p',{class:'mut'},'Nahrajte export z XTB, Trading 212 nebo Anycoinu v záložce Import. Máte starý tracker? Přeneste ho v Nastavení.'),el('button',{class:'p',onclick:()=>go('imp')},'Přejít na import')));return m}
+  m.append(kpiRow('all'));
+  const P=c.pos.filter(p=>p.val>0).sort((a,b)=>b.val-a.val),grid=el('div',{class:'charts'});
+  const card=(title,wide,...k)=>grid.append(el('div',{class:'card'+(wide?' wide':'')},el('h3',{},title),...k));
+  if(P.length){
+    const map=el('div',{class:'map'});
+    const split=(a,x,y,w,h)=>{if(a.length===1){const q=a[0],g=q.cost?(q.val/q.cost-1)*100:0,k=Math.min(Math.abs(g),30)/30;
+        map.append(el('div',{onclick:()=>detail(q.key),title:`${q.name}: ${pct(q.val-q.cost,q.cost)}`,style:`left:${x}%;top:${y}%;width:${w}%;height:${h}%;background:color-mix(in srgb,${g>=0?'#13794a':'#b42f3a'} ${Math.round(35+k*65)}%,#55607a)`},w>15&&h>12?[el('b',{},q.sym),el('span',{},pct(q.val-q.cost,q.cost))]:null));return}
+      const tot=a.reduce((n,q)=>n+q.val,0);let n=1,sum=a[0].val;while(n<a.length-1&&sum+a[n].val/2<tot/2)sum+=a[n++].val;const f=sum/tot,L=a.slice(0,n),R=a.slice(n);
+      if(w*2>h){split(L,x,y,w*f,h);split(R,x+w*f,y,w*(1-f),h)}else{split(L,x,y,w,h*f);split(R,x,y+h*f,w,h*(1-f))}};
+    split(P,0,0,100,100);
+    card('Mapa portfolia',true,el('p',{class:'mut'},'Velikost = hodnota pozice, barva = zisk nebo ztráta.'),map);
+    let at=0;const stops=[],leg=el('div');
+    for(const[k,v]of Object.entries(t.by)){const f=v/t.val*100,col=COL[k]||'#888';stops.push(`${col} ${at}% ${at+=f}%`);leg.append(el('button',{class:'full','data-k':k,onclick:e=>{const dn=e.currentTarget.closest('.card').querySelector('.donut');let a=0;dn.style.background=`conic-gradient(${Object.entries(t.by).map(([n,w])=>`${n===k?COL[n]:'var(--line)'} ${a}% ${a+=w/t.val*100}%`)})`}},el('b',{style:`color:${col}`},'■ '),`${CLN[k]||k} ${nf(f,1)} %`))}
+    card('Rozložení',false,el('div',{class:'row',style:'gap:24px'},el('div',{class:'donut',role:'img','aria-label':'Rozložení podle třídy aktiv',style:`background:conic-gradient(${stops})`}),leg));
+    const G=P.filter(q=>q.cost>0).map(q=>[q.sym,(q.val/q.cost-1)*100]).sort((a,b)=>b[1]-a[1]),sel=G.length>6?[...G.slice(0,3),...G.slice(-3)]:G,max=Math.max(...sel.map(x=>Math.abs(x[1])),1);
+    card('Nejlepší a nejhorší',false,sel.map(([n,g])=>el('div',{class:'hb',onclick:()=>detail(P.find(q=>q.sym===n).key)},el('span',{},n),el('i',{},el('i',{style:`width:${Math.abs(g)/max*100}%;background:var(--${g>=0?'up':'dn'})`})),el('span',{class:g>=0?'up':'dn'},(g>=0?'+':'')+nf(g,1)+' %'))));
+  }
+  const hasDep=S.tx.some(x=>x.type==='deposit');let sum=0;const pts=[];
+  for(const x of [...S.tx].sort((a,b)=>a.date<b.date?-1:1)){const v=hasDep?(x.type==='deposit'?x.amt:x.type==='withdrawal'?-x.amt:0)*cz(x.ccy):(x.type==='buy'?x.qty*x.price:x.type==='sell'?-x.qty*x.price:0)*cz(x.pccy);if(v){sum+=v;pts.push([Date.parse(x.date),sum])}}
+  if(pts.length>1){const a=pts[0][0],b=Math.max(Date.now(),pts.at(-1)[0]),lo=Math.min(0,...pts.map(q=>q[1])),hi=Math.max(...pts.map(q=>q[1]),1),X=v=>(v-a)/(b-a||1)*100,Y=v=>38-(v-lo)/(hi-lo)*36;
+    let d=`M0 ${Y(pts[0][1])}`;for(const[u,v]of pts.slice(1))d+=`H${X(u)}V${Y(v)}`;d+='H100';
+    const box=el('div');box.innerHTML=`<svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:180px" role="img" aria-label="Vložené peníze v čase"><path d="${d}V40H0Z" fill="var(--acc)" opacity=".13"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+    const out=el('p',{class:'mut'},'Táhněte prstem po grafu.');box.style.touchAction='pan-y';
+    box.onpointerdown=box.onpointermove=e=>{const r=box.getBoundingClientRect(),u=a+(e.clientX-r.left)/r.width*(b-a),q=pts.filter(z=>z[0]<=u).pop()||pts[0];out.replaceChildren(fdate(u)+': ',money(q[1]))};
+    box.append(out);
+    card(hasDep?'Vložené peníze v čase':'Investováno do nákupů v čase',true,box,el('div',{class:'row',style:'justify-content:space-between'},el('span',{class:'mut'},fdate(a)),el('span',{},'nyní ',money(sum)),el('span',{class:'mut'},'dnes')))}
+  if(c.divs.length){const now=new Date(),M=Array.from({length:12},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-11+i,1);return{d,v:c.divs.filter(x=>{const y=new Date(x.date);return y.getMonth()===d.getMonth()&&y.getFullYear()===d.getFullYear()}).reduce((n,x)=>n+x.net,0)}}),max=Math.max(...M.map(x=>x.v),1);
+    const dv=el('p',{class:'mut'},'Klepněte na měsíc.');card('Dividendy po měsících',true,dv,el('div',{class:'cols'},M.map(x=>el('div',{onclick:()=>dv.replaceChildren(`${x.d.getMonth()+1}/${x.d.getFullYear()}: `,money(x.v))},el('i',{style:`height:${Math.max(x.v,0)/max*110}px`}),el('small',{class:'mut'},`${x.d.getMonth()+1}/${String(x.d.getFullYear()).slice(2)}`)))))}
+  m.append(grid);
+  if(!P.length)m.append(el('p',{class:'mut'},'Grafy pozic se zobrazí, až budou mít aktiva cenu.'));
+  const iss=[],nh=c.pos.filter(p=>p.nh).length,est=c.pos.filter(p=>PX(p)?.est).length;
+  if(nh)iss.push([`${nh} pozic nemá historii nákupů.`,'Doplnit v Importu','imp']);
+  if(est)iss.push([`${est} pozic je oceněno jen poslední cenou vašeho obchodu.`,'Nastavit živé ceny','set']);
+  for(const w of c.warn)iss.push(/kurz/.test(w)?[w,'Otevřít Nastavení','set']:[w,'Doplnit v Transakcích','tx']);
+  if(iss.length)m.append(el('details',{class:'card'},el('summary',{},`Upozornění k datům (${iss.length})`),iss.map(([txt,l,v])=>el('div',{class:'row',style:'justify-content:space-between;margin-top:10px'},el('span',{},txt),el('button',{onclick:()=>go(v)},l)))));
+  return m}
+function vPos(cls){const m=el('div'),t=totals(),P=S.calc.pos.filter(p=>cls==='krypto'?p.cls==='krypto':p.cls!=='krypto');
+  const sk='sort_'+cls,so=SET[sk]||{i:1,d:-1};
+  const SORT=[p=>p.name,p=>p.val,p=>p.qty,p=>p.cost/p.qty,p=>{const x=PX(p),z=x?cz(x.ccy):0;return z?x.p*z:null},p=>p.val!=null?p.val-p.cost:null,p=>p.val,p=>p.first];
+  P.sort((a,b)=>{const x=SORT[so.i](a),y=SORT[so.i](b);if(x==null||y==null)return (x==null)-(y==null);return so.d*(typeof x==='string'?x.localeCompare(y,'cs'):x-y)});
+  m.append(el('h2',{},cls==='krypto'?'Krypto':'Akcie a ETF'));
+  if(S.tx.length)m.append(kpiRow(cls==='krypto'?'krypto':'akcie'));
+  if(cls!=='krypto'&&!SET.sheet&&P.some(p=>{const x=PX(p);return !x||x.est||x.src==='XTB report'||Date.now()-x.t>2*864e5}))
+    m.append(el('div',{class:'card'},el('h3',{},'Živé ceny všech pozic jednou tabulkou'),el('p',{class:'mut'},'Nejspolehlivější cesta bez serveru, instalace a klíče: Google Tabulka s funkcí GOOGLEFINANCE (pokrývá i evropské burzy). Zabere asi 2 minuty.'),el('button',{class:'p',onclick:()=>go('set')},'Nastavit Google Tabulku')));
+  const miss=P.filter(p=>!PX(p));
+  if(cls!=='krypto'&&miss.length&&!SET.fh){const k=el('input',{placeholder:'Vložte Finnhub API key','aria-label':'Finnhub API klíč',style:'min-width:280px'});
+    m.append(el('div',{class:'card'},el('h3',{},`${miss.length} pozic bez ceny`),el('p',{class:'mut'},'Prohlížeč bez klíče ceny z burz číst nemůže a veřejné prostředníky Yahoo blokuje. Nejrychlejší oprava bez instalace: zdarma se zaregistrujte na ',el('a',{href:'https://finnhub.io/register',target:'_blank',rel:'noopener'},'finnhub.io/register'),' (stačí e-mail, bez karty), zkopírujte „API key“ a vložte ho sem. Už klíč máte ve starém trackeru? V jeho konzoli spusťte localStorage.pt_key, nebo ho převezměte přes Nastavení → Migrace. Pokryje americké akcie. Evropské ETF z XTB mají cenu z reportu, cokoli dalšího jde zadat ručně.'),
+      el('div',{class:'row'},k,el('button',{class:'p',onclick:async()=>{SET.fh=k.value.trim();if(!SET.fh)return toast('Vložte klíč.');saveSet();toast('Klíč uložen, načítám ceny…');await refresh(true)}},'Uložit a načíst ceny'))))}
+  if(!P.length){m.append(el('div',{class:'card'},el('p',{class:'mut'},'Žádné pozice. Importujte transakce nebo přidejte ruční zadání v Transakcích.')));return m}
+  const H=['Název','Aktuální hodnota','Držené množství','Nákupní cena',cls==='krypto'?'Cena za 1 minci':'Cena za 1 akcii','Zisk','Váha','První nákup'];
+  m.append(el('button',{class:'full',onclick:()=>{const d=sheet('Seřadit');H.forEach((h,i)=>{const on=so.i===i;d.append(el('button',{class:'full',onclick:()=>{SET[sk]={i,d:on?-so.d:i?-1:1};saveSet();d.close();render()}},h+(on?(so.d>0?' ▲':' ▼'):'')))})}},`Seřadit: ${H[so.i]} ${so.d>0?'▲':'▼'}`));
+  for(const p of P){const px=PX(p),v=p.val,bad=!px||px.est||Date.now()-px.t>2*864e5;
+    m.append(el('button',{class:'item','data-key':p.key,onclick:()=>detail(p.key)},el('span',{},el('b',{},p.sym),bad?' ⚠':'',el('small',{},nf(p.qty,8)+' ks'+(p.nh?', bez historie':''))),
+      el('span',{},v!=null?money(v):'–',el('small',{},v!=null?sgn(v-p.cost,[money(Math.abs(v-p.cost)),' ',pct(v-p.cost,p.cost)]):'bez ceny'))))}
+  return m}
+const kv=(l,v)=>el('div',{class:'kv'},el('span',{class:'mut'},l),el('span',{},v));
+function sheet(title){const d=el('dialog',{'aria-label':title});d.append(el('div',{style:'display:flex;justify-content:space-between;align-items:center;gap:8px'},el('h3',{},title),el('button',{'aria-label':'Zavřít',onclick:()=>d.close()},'✕')));
+  d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()};document.body.append(d);d.showModal();return d}
+function detail(key){const t=totals(),p=S.calc.pos.find(x=>x.key===key);if(!p)return;const px=PX(p),v=p.val,age=px?(Date.now()-px.t)/864e5:null,d=sheet(p.name===p.sym?p.sym:`${p.name} (${p.sym})`),dg=S.diag[p.key];
+  d.append(kv('Aktuální hodnota',v!=null?money(v):'–'),kv('Držené množství',nf(p.qty,8)),kv('Nákupní cena',money(p.cost/p.qty)),kv('Cena za kus',px?nf(px.p,px.p<10?4:2)+' '+px.ccy:'bez ceny'),
+    kv('Zisk',v!=null?sgn(v-p.cost,[money(Math.abs(v-p.cost)),' ',pct(v-p.cost,p.cost)]):'–'),kv('Váha',v!=null&&t.val?nf(v/t.val*100,1)+' %':'–'),kv('První nákup',fdate(p.first)+(p.nh?' (bez historie)':'')),
+    px?kv('Zdroj ceny',`${px.src||''}${age>2?', zastaralé':''}, ${fdate(px.t)}`):'',dg&&!(px&&px.manual)?el('p',{class:'wr'},dg):'',
+    el('button',{class:'p full',onclick:()=>{d.close();editPos(key)}},'Upravit nebo smazat'))}
+function editPos(key){const p=S.calc.pos.find(x=>x.key===key);if(!p)return;const px=PX(p),ccy=px?px.ccy:p.pccy;
+  const oldQ=String(+p.qty.toFixed(8)).replace('.',','),oldP=px?String(+px.p.toFixed(8)).replace('.',','):'';
+  const q=el('input',{inputmode:'decimal',value:oldQ}),c=el('input',{inputmode:'decimal',value:oldP});
+  const d=el('dialog',{'aria-label':'Upravit '+p.sym});d.onclose=()=>d.remove();
+  const done=async m=>{d.close();await reload();render();toast(m)};
+  const log=(label,added,removed)=>{const id='e'+Date.now();return dbPut('batches',{id,ts:Date.now(),kind:'edit',label,added,removed})};
+  const save=async()=>{const nq=num(q.value),np=num(c.value),qc=q.value.trim()!==oldQ,pc=c.value.trim()!==oldP;
+    if(qc&&!(nq>0))return toast('Množství musí být větší než 0. Pro odstranění použijte Smazat aktivum.');
+    if(pc&&!(np>0))return toast('Zadejte kladnou cenu.');
+    if(pc){S.man[key]={p:np,ccy,t:Date.now(),manual:true,src:'ručně'};await dbPut('kv',S.man,'man')}
+    const cur=S.calc.pos.find(x=>x.key===key),diff=qc&&cur?nq-cur.qty:0;
+    if(Math.abs(diff)>1e-9){const id='adj'+Date.now();
+      await dbMany('tx',[{id,hash:id,batch:id,adj:true,acct:'Úprava',date:new Date().toISOString(),type:diff>0?'transfer_in':'transfer_out',sym:p.sym,name:p.name,cls:p.cls,qty:Math.abs(diff),price:diff>0?cur.cost/cur.qty:0,pccy:'CZK',ccy:'CZK',amt:0,fee:0,tax:0,src:'Úprava'}]);
+      await log('Úprava množství '+p.sym,[id],[])}
+    await done('Uloženo.')};
+  let armed=false;const del=el('button',{class:'del',onclick:async()=>{if(!armed){armed=true;del.textContent='Opravdu smazat? Klepněte znovu';return}
+    const gone=S.tx.filter(x=>x.sym&&(x.cls==='krypto'?'c:':x.cls==='P2P'?'p:':'s:')+x.sym===key);
+    await log('Smazání aktiva '+p.sym,[],gone);await dbMany('tx',[],gone.map(x=>x.id));delete S.man[key];await dbPut('kv',S.man,'man');
+    await done('Aktivum smazáno. Vrátit ho můžete v Importu v historii.')}},'Smazat aktivum');
+  d.append(el('h3',{},p.name===p.sym?p.sym:`${p.name} (${p.sym})`),el('label',{},'Množství',q),el('label',{},`Aktuální cena za kus (${ccy})`,c),
+    S.man[key]?el('button',{onclick:async()=>{delete S.man[key];await dbPut('kv',S.man,'man');await done('Znovu platí automatická cena.');refresh(true)}},'Zrušit ruční cenu'):null,
+    el('div',{class:'row',style:'margin-top:14px'},el('button',{class:'p',onclick:save},'Uložit'),el('button',{onclick:()=>d.close()},'Zavřít'),el('span',{style:'flex:1'}),del));
+  document.body.append(d);d.showModal()}
+function histList(){const hist=el('div',{class:'card'});if(!S.batches.length)hist.append(el('p',{class:'mut'},'Zatím žádný import.'));
+  for(const b of [...S.batches].sort((a,b)=>b.ts-a.ts))hist.append(el('div',{class:'row',style:'padding:4px 0'},el('span',{},`${new Date(b.ts).toLocaleString('cs-CZ')} · ${b.label}`+(b.kind==='edit'?'':` · ${b.added.length} nových`+(b.removed.length?`, nahrazeno ${b.removed.length}`:''))),
+    (()=>{let armed=false,t;const bt=el('button',{onclick:()=>{if(!armed){armed=true;bt.textContent=b.kind==='edit'?'Opravdu vrátit? Klepněte znovu':'Opravdu smazat? Klepněte znovu';bt.classList.add('p');t=setTimeout(()=>{armed=false;bt.textContent=b.kind==='edit'?'Vrátit zpět':'Smazat import';bt.classList.remove('p')},4000);return}clearTimeout(t);undo(b)}},b.kind==='edit'?'Vrátit zpět':'Smazat import');return bt})()));
+  return hist}
+function vImp(){const inp=el('input',{type:'file',multiple:true,accept:'.csv,.xlsx,.xls','aria-label':'Vybrat soubory',class:'full',onchange:()=>{const d=sheet('Náhled importu'),prev=el('div');d.classList.add('tall');d.append(prev);onFiles([...inp.files],prev);inp.value=''}});
+  return el('div',{},el('h2',{},'Import'),el('div',{class:'card'},el('p',{class:'mut'},'Vyberte exporty (XTB .xlsx, Trading 212 .csv, Anycoin .csv). Broker se pozná podle obsahu.'),inp))}
+async function onFiles(files,prev){prev.replaceChildren(el('p',{class:'mut'},'Čtu soubory…'));
+  const batch='b'+Date.now(),tx=[],err=[],prices={},used=[];
+  for(const f of files){try{const sh=await readFile(f);const sc=BROKERS.map(b=>[b,b.detect(sh)]).sort((a,b)=>b[1]-a[1])[0];
+    if(!sc[1]){err.push({file:f.name,sheet:'',row:0,msg:'Formát souboru nepoznán. Čekáme sloupce XTB (Ticker/Value/Net profit), T212 (Action/No. of shares) nebo Anycoin (Symbol/Volume).'});continue}
+    const r=sc[0].parse(sh,f.name);used.push(`${f.name}: ${sc[0].name}`);tx.push(...finalize(r.tx,batch));err.push(...r.err);Object.assign(prices,r.prices)}
+   catch(e){err.push({file:f.name,sheet:'',row:0,msg:'Soubor nelze přečíst: '+e.message})}}
+  const ids=new Set(S.tx.map(x=>x.id)),seen=new Set(),rows=[];
+  for(const x of tx){if(seen.has(x.id)||ids.has(x.id)){rows.push({x,s:'duplicitní'});continue}seen.add(x.id);
+    const old=x.type==='opening_balance'?S.tx.filter(o=>o.type==='opening_balance'&&o.acct===x.acct&&o.sym===x.sym&&o.cls===x.cls):[];
+    rows.push({x,s:old.length?'nahradí snímek':'nová',old})}
+  const add=rows.filter(r=>r.s!=='duplicitní'),rep=add.flatMap(r=>r.old||[]);
+  const c=s=>rows.filter(r=>r.s===s).length,body=el('div');
+  for(const r of rows.slice(0,200))body.append(el('div',{class:'item card'},el('span',{},`${r.x.type} ${r.x.sym||''}`,el('small',{},`${fdate(r.x.date)}, ${r.s}`)),el('span',{},r.x.qty?nf(r.x.qty,8):'',el('small',{},r.x.price?nf(r.x.price,4)+' '+r.x.pccy:r.x.amt?nf(r.x.amt)+' '+r.x.ccy:''))));
+  const ok=el('button',{class:'p',disabled:!add.length&&!Object.keys(prices).length,onclick:async()=>{
+    const b={id:batch,ts:Date.now(),label:used.join('; ')||'import',added:add.map(r=>r.x.id),removed:rep};
+    await dbMany('tx',add.map(r=>r.x),rep.map(o=>o.id));await dbPut('batches',b);
+    for(const[k,v]of Object.entries(prices))if(!S.px[k]||(S.px[k].manual!==true&&S.px[k].t<v.t))S.px[k]={t:Date.now(),src:'import',...v};await dbPut('kv',S.px,'px');
+    await reload();prev.closest('dialog')?.close();toast(`Importováno ${add.length} transakcí.`);render()}},'Zapsat do knihy');
+  prev.replaceChildren(el('div',{class:'card'},el('h3',{},'Náhled importu'),el('p',{},`Nových: ${c('nová')+c('nahradí snímek')} · duplicitních (přeskočeno): ${c('duplicitní')}`+(rep.length?` · nahradí ${rep.length} starých snímků pozic (půjde vrátit)`:'')+` · chyb a upozornění: ${err.length}`),
+    err.length?el('ul',{},err.slice(0,50).map(e=>el('li',{class:e.info?'mut':'dn'},`${e.file}${e.sheet?' / '+e.sheet:''}${e.row?', řádek '+e.row:''}: ${e.msg}`))):null,
+    body,
+    rows.length>200?el('p',{class:'mut'},`Zobrazeno prvních 200 z ${rows.length}.`):null,el('div',{class:'row'},ok,el('button',{onclick:()=>prev.closest('dialog').close()},'Zrušit'))))}
+async function undo(b){await dbMany('tx',b.removed,b.added);await dbMany('batches',[],[b.id]);await reload();toast(b.kind==='edit'?'Úprava vrácena.':'Import smazán.');render()}
+const dec=v=>v.trim()===''?0:Number(v.replace(/[\s\u00a0]/g,'').replace(',','.'));
+function addTx(){const d0=sheet('Přidat transakci');
+  const F={d:el('input',{type:'date',required:true,'aria-label':'Datum'}),t:el('select',{'aria-label':'Typ'},['buy','sell','dividend','deposit','withdrawal','opening_balance'].map(x=>el('option',{},x))),c:el('select',{'aria-label':'Třída'},[['akcie','Akcie/ETF'],['krypto','Krypto'],['P2P','Investown']].map(([v,l])=>el('option',{value:v},l))),
+    s:el('input',{placeholder:'Ticker / CoinGecko ID','aria-label':'Instrument'}),q:el('input',{inputmode:'decimal',placeholder:'Množství','aria-label':'Množství'}),p:el('input',{inputmode:'decimal',placeholder:'Cena / částka','aria-label':'Cena'}),y:el('select',{'aria-label':'Měna'},['CZK','EUR','USD','GBP'].map(x=>el('option',{},x)))};
+  const add=el('button',{class:'p',onclick:async()=>{const d=iso(F.d.value);const sym=F.s.value.trim(),qty=dec(F.q.value),p=dec(F.p.value),ty=F.t.value,cash=['deposit','withdrawal','dividend'].includes(ty);
+    if(!d)return toast('Zadejte datum.');if(!cash&&(!sym||!(qty>0)))return toast('Zadejte instrument a kladné množství.');if(!(p>=0))return toast('Zadejte cenu nebo částku.');
+    const id='m'+Date.now(),x={id,hash:id,batch:id,acct:'Ruční',date:d,type:ty,sym:F.c.value==='krypto'?sym.toLowerCase():sym.toUpperCase(),name:sym,cls:F.c.value,qty:cash?0:qty,price:cash?0:p,amt:cash?p:0,pccy:F.y.value,ccy:F.y.value,fee:0,tax:0,src:'Ruční',noHistory:false};
+    await dbMany('tx',[x]);await dbPut('batches',{id,ts:Date.now(),label:'Ruční zadání',added:[id],removed:[]});await reload();d0.close();toast('Transakce přidána.');render()}},'Přidat');
+  for(const[k,l]of[['d','Datum'],['t','Typ'],['c','Třída'],['s','Instrument'],['q','Množství'],['p','Cena / částka'],['y','Měna']])d0.append(el('label',{},l,F[k]));
+  add.classList.add('full');d0.append(add)}
+function vTx(){const q=el('input',{placeholder:'Filtr (instrument, typ, účet)','aria-label':'Filtr',class:'full'}),body=el('div');
+  const draw=()=>{body.replaceChildren();const f=q.value.toLowerCase();[...S.tx].sort((a,b)=>b.date<a.date?-1:1).filter(x=>!f||[x.sym,x.type,x.acct].join(' ').toLowerCase().includes(f)).slice(0,300).forEach(x=>{
+    const amt=x.amt?nf(x.amt)+' '+x.ccy:'',pr=x.price?nf(x.price,4)+' '+x.pccy:'';
+    body.append(el('button',{class:'item',onclick:()=>{const d=sheet(`${x.type} ${x.sym||''}`);for(const[l,v]of[['Datum',fdate(x.date)],['Účet',x.acct],['Typ',x.type],['Instrument',x.sym],['Množství',x.qty?nf(x.qty,8):''],['Cena',pr],['Částka',amt]])d.append(kv(l,v||'–'))}},
+      el('span',{},`${x.type} ${x.sym||''}`,el('small',{},`${fdate(x.date)}, ${x.acct}`)),el('span',{},x.qty?nf(x.qty,8):amt,el('small',{},x.qty?pr:''))))})};q.oninput=draw;draw();
+  return el('div',{},q,el('p',{class:'mut'},`Celkem ${S.tx.length}, zobrazeno max. 300`),body)}
+function gCard(){
+  const sep=el('select',{'aria-label':'Oddělovač argumentů ve vzorcích'},[[';','středník (česká tabulka)'],[',','čárka (anglická tabulka)']].map(([v,l])=>el('option',{value:v,selected:v===((navigator.language||'').startsWith('cs')?';':',')},l)));
+  const tsv=el('textarea',{rows:5,readonly:'readonly',style:'width:100%;font:12px monospace','aria-label':'Obsah pro vložení do Google Tabulky'});
+  const gen=()=>{const sp=sep.value;tsv.value=['klíč\tticker\tcena\tměna\tpředchozí zavření',...S.calc.pos.filter(p=>p.cls==='akcie'||p.cls==='krypto').map((p,i)=>{const r=i+2;const t=gTick(p),fb=`"FRA:"&MID(B${r}${sp}5${sp}30)`,f=a=>/^ETR:/.test(t)?`=IFERROR(GOOGLEFINANCE(B${r}${a})${sp}GOOGLEFINANCE(${fb}${a}))`:`=GOOGLEFINANCE(B${r}${a})`;return [p.key,t,f(''),f(`${sp}"currency"`),f(`${sp}"closeyest"`)].join('\t')})].join('\n')};
+  const su=el('input',{value:SET.sheet,placeholder:'Vložte adresu tabulky (…/spreadsheets/d/…/edit) nebo odkaz na zveřejněné CSV',style:'min-width:360px','aria-label':'Odkaz na Google Tabulku',onchange:()=>{SET.sheet=su.value.trim();saveSet()}});
+  const st=el('p',{class:'mut'},SET.sheet?'Odkaz uložen.':'');
+  return el('div',{class:'card'},el('h3',{},'Živé ceny všech pozic přes Google Tabulku (doporučeno)'),
+    el('p',{class:'mut'},'Bez klíče, bez instalace, bez cizích prostředníků. Google Finance zná americké i evropské burzy (zpoždění do 20 minut). Jednorázově asi 2 minuty:'),
+    el('ol',{},el('li',{},'Klikněte na „Vytvořit obsah tabulky“ a text zkopírujte.'),el('li',{},'Otevřete sheets.new (nová Google Tabulka), klikněte do buňky A1 a vložte. Za pár vteřin se objeví ceny. Při chybě „#ERROR“ přepněte oddělovač a vložte znovu.'),
+      el('li',{},'Nejjednodušší: vpravo nahoře klikněte na Sdílet → Obecný přístup → „Kdokoli s odkazem“ (role Čtenář) a zkopírujte běžnou adresu tabulky z řádku prohlížeče. (Funguje i Soubor → Sdílet → Publikovat na webu → CSV.)'),el('li',{},'Vložte odkaz sem, klikněte na Otestovat odkaz a pak na Obnovit ceny teď.')),
+    el('div',{class:'row'},'Oddělovač:',sep,el('button',{class:'p',onclick:async()=>{gen();tsv.select();try{await navigator.clipboard.writeText(tsv.value);toast('Zkopírováno. Vložte do buňky A1 v nové Google Tabulce.')}catch{try{document.execCommand('copy');toast('Zkopírováno.')}catch{toast('Označeno, stiskněte Ctrl+C (Cmd+C).')}}}},'Vytvořit obsah tabulky')),tsv,
+    el('div',{class:'row',style:'margin-top:8px'},su,el('button',{onclick:async()=>{SET.sheet=su.value.trim();saveSet();st.className='mut';st.textContent='Testuji…';try{const m=await fetchSheet(),ks=Object.keys(m),bad=ks.filter(k=>!(m[k].p>0));st.textContent=`V pořádku: ${ks.length} řádků, s cenou ${ks.length-bad.length}`+(bad.length?`, bez ceny ${bad.length} (${bad.slice(0,4).join(', ')}) – upravte ticker ve sloupci B`:'');st.className=bad.length?'wr':'up'}catch(e){st.textContent='Chyba: '+e.message;st.className='dn'}}},'Otestovat odkaz')),st,
+    el('p',{class:'mut'},'Když přibude nová pozice, vytvořte obsah znovu a vložte ho do tabulky (odkaz zůstane stejný).'))}
+function vSet(){const m=el('div'),sel=(k,o)=>{const s=el('select',{onchange:()=>{SET[k]=s.value;saveSet();render()}},o.map(([v,l])=>el('option',{value:v,selected:SET[k]===v},l)));return s};
+  const fh=el('input',{type:'password',value:SET.fh,placeholder:'Finnhub API klíč (uloží se jen lokálně)','aria-label':'Finnhub klíč',style:'min-width:260px',onchange:()=>{SET.fh=fh.value.trim();saveSet();toast('Klíč uložen.')}});
+  const dbox=el('div',{style:'margin-top:8px'});const ta=el('textarea',{rows:4,style:'width:100%',placeholder:'Výstup z konzole starého trackeru: copy(JSON.stringify(localStorage))','aria-label':'Data starého trackeru'});
+  m.append(el('h2',{},'Nastavení'),
+    el('div',{class:'card'},el('h3',{},'Zobrazení'),el('div',{class:'row'},'Měna:',sel('cur',[['CZK','Kč'],['EUR','€'],['USD','$']]),'Vzhled:',sel('theme',[['','Podle systému'],['light','Světlý'],['dark','Tmavý']]),'Metoda nákladů:',sel('method',[['fifo','FIFO'],['avg','Průměrná cena']]),el('span',{class:'mut'},'Soukromí: klávesa P skryje částky.'))),
+    gCard(),
+    el('div',{class:'card'},el('h3',{},'Zdroje cen'),el('p',{class:'mut'},'Krypto: CoinGecko (bez klíče). Akcie a ETF: Yahoo Finance přes veřejné CORS relay (bez instalace; posílá se jen ticker nebo ISIN, žádná data o portfoliu), volitelně Finnhub pro US akcie. Kurzy: Frankfurter (ECB). Důvod selhání u každé pozice vidíte v Pozicích.'),fh,el('button',{onclick:testKey},'Otestovat klíč'),el('button',{onclick:()=>diagRelays(dbox)},'Diagnostika zdrojů'),el('button',{onclick:()=>refresh(true)},'Obnovit ceny teď'),dbox),
+    el('div',{class:'card'},el('h3',{},'Migrace z původního trackeru'),ta,el('button',{class:'p',onclick:()=>migrate(ta.value)},'Převést')),
+    el('div',{class:'card'},el('h3',{},'Záloha'),el('div',{class:'row'},el('button',{onclick:exportJson},'Stáhnout zálohu JSON'),el('button',{onclick:()=>fi.click()},'Obnovit ze zálohy (sloučí)')),el('p',{class:'mut'},'Šifrování zálohy a heslo přijdou v dalším řezu.')));
+  const fi=el('input',{type:'file',accept:'.json',hidden:true,onchange:async()=>{try{const d=JSON.parse(await fi.files[0].text());await dbMany('tx',d.tx||[]);await dbMany('batches',d.batches||[]);if(d.px){S.px={...d.px,...S.px};await dbPut('kv',S.px,'px')}if(d.man){S.man={...d.man,...S.man};await dbPut('kv',S.man,'man')}await reload();toast('Záloha sloučena.');render()}catch(e){toast('Soubor zálohy nelze přečíst: '+e.message)}}});m.append(fi);return m}
+async function exportJson(){const C=window.Capacitor;if(C?.isNativePlatform?.()){try{const name=`portfolio-zaloha-${new Date().toISOString().slice(0,10)}.json`,r=await C.Plugins.Filesystem.writeFile({path:name,directory:'CACHE',encoding:'utf8',data:JSON.stringify({v:1,tx:S.tx,batches:S.batches,px:S.px,man:S.man},null,1)});await C.Plugins.Share.share({title:name,files:[r.uri]})}catch(e){toast('Zálohu se nepodařilo sdílet: '+e.message)}return}const b=new Blob([JSON.stringify({v:1,tx:S.tx,batches:S.batches,px:S.px,man:S.man},null,1)],{type:'application/json'});const a=el('a',{href:URL.createObjectURL(b),download:`portfolio-zaloha-${new Date().toISOString().slice(0,10)}.json`});document.body.append(a);a.click();a.remove()}
+async function migrate(txt){let o;try{o=JSON.parse(txt)}catch{return toast('Vložený text není platný JSON.')}
+  const items=JSON.parse(o.pt_items||'[]'),inv=JSON.parse(o.pt_inv||'{}'),b='mig'+Date.now(),now=new Date().toISOString(),tx=[],px={};
+  items.forEach((a,i)=>{const cr=a.type==='crypto',cls=cr?'krypto':'akcie',sym=cr?a.sym.toLowerCase():a.sym,pc=a.bcur||(a.type==='manual'?'CZK':'USD'),id=`mig|${a.src||'R'}|${sym}|${i}`;
+    tx.push({id,hash:id,batch:b,acct:a.src||'Prototyp',date:now,type:'opening_balance',sym,name:sym,cls,qty:a.qty,price:a.buy,pccy:pc,ccy:pc,amt:0,fee:0,tax:0,src:'prototyp',noHistory:true});
+    if(a.price>0)px[(cr?'c:':'s:')+sym]={p:a.price,ccy:a.type==='manual'?pc:'USD',t:Date.now(),src:'prototyp',manual:true}});
+  if(inv.v){const id='mig|investown';tx.push({id,hash:id,batch:b,acct:'Investown',date:now,type:'opening_balance',sym:'INVESTOWN',name:'Investown',cls:'P2P',qty:1,price:inv.v-(inv.y||0),pccy:'CZK',ccy:'CZK',amt:0,fee:0,tax:0,src:'prototyp',noHistory:true});px['p:INVESTOWN']={p:inv.v,ccy:'CZK',t:Date.now(),src:'prototyp',manual:true}}
+  if(o.pt_cur){try{SET.cur=JSON.parse(o.pt_cur)}catch{}saveSet()}
+  let gotKey=false;if(o.pt_key){try{const k=JSON.parse(o.pt_key);if(k){SET.fh=String(k).trim();gotKey=true}}catch{if(String(o.pt_key).trim()){SET.fh=String(o.pt_key).trim();gotKey=true}}saveSet()}
+  if(o.pt_hist)await dbPut('kv',JSON.parse(o.pt_hist),'proto_hist');
+  const ids=new Set(S.tx.map(x=>x.id)),n=tx.filter(x=>!ids.has(x.id));await dbMany('tx',n);await dbPut('batches',{id:b,ts:Date.now(),label:'Migrace z prototypu',added:n.map(x=>x.id),removed:[]});
+  Object.assign(S.px,px);await dbPut('kv',S.px,'px');await reload();toast(`Převedeno ${n.length} pozic.`+(gotKey?' Finnhub klíč ze starého trackeru převzat, načítám ceny…':' Ve vložených datech chybí pt_key (Finnhub klíč).'));render();if(gotKey)refresh(true)}
+
+/* ===== ceny a kurzy ===== */
+let busy=false,relay=-1,rdN=0,autoRetry=3;
+async function diagRelays(box){box.replaceChildren(el('p',{class:'mut'},'Testuji zdroje…'));const u='https://query1.finance.yahoo.com/v8/finance/chart/QDV5.DE?range=1d&interval=1d',rows=[];
+  for(let i=0;i<RELAYS.length;i++){const t0=Date.now();try{const r=await tfetch(RELAYS[i](u),9000),tx=await r.text();rows.push(`Relay ${i+1}: HTTP ${r.status}, ${Date.now()-t0} ms, ${tx.slice(0,120).replace(/\s+/g,' ')}`)}catch(e){rows.push(`Relay ${i+1}: ${e.message}`)}}
+  try{const r=await tfetch('https://finnhub.io/api/v1/quote?symbol=AAPL&token='+encodeURIComponent(SET.fh||'x'),9000);rows.push('Finnhub (AAPL): HTTP '+r.status+', '+(await r.text()).slice(0,100))}catch(e){rows.push('Finnhub: '+e.message)}
+  box.replaceChildren(el('pre',{style:'white-space:pre-wrap;margin:0;font-size:12px'},rows.join('\n')))}
+async function testKey(){if(!SET.fh)return toast('Nejdřív vložte a uložte Finnhub klíč (Enter nebo klik mimo pole).');
+  try{const r=await tfetch('https://finnhub.io/api/v1/quote?symbol=AAPL&token='+encodeURIComponent(SET.fh),9000),t=await r.text();
+    toast(r.ok?'Finnhub OK: AAPL = '+(JSON.parse(t).c||'?')+' USD. Klíč i spojení fungují.':`Finnhub odpověděl HTTP ${r.status}: ${t.slice(0,120)}`)}
+  catch(e){toast('Dotaz na finnhub.io se nepodařil ('+e.message+'). Prohlížeč nebo síť ho blokuje (rozšíření na blokování reklam, VPN, firemní síť).')}}
+/* Yahoo Finance nemá CORS, proto dotaz jde přes veřejné CORS relay; funkční relay si aplikace pamatuje. Posílá se jen ticker/ISIN. */
+const RELAYS=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/get?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),u=>'https://r.jina.ai/'+u,u=>'https://thingproxy.freeboard.io/fetch/'+u,u=>'https://yacdn.org/proxy/'+u];
+const parseRelay=async r=>{const tx=await r.text();let d;try{d=JSON.parse(tx)}catch{const a=tx.indexOf('{'),b=tx.lastIndexOf('}');if(a<0||b<a)throw Error('odpověď není JSON');d=JSON.parse(tx.slice(a,b+1))}if(d&&typeof d.contents==='string')d=JSON.parse(d.contents);return d};
+async function viaRelay(path){const u='https://query1.finance.yahoo.com/'+path,valid=d=>!!d&&(path.includes('chart/')?d.chart:path.includes('spark')?(d.spark||Object.values(d).some(v=>v&&v.symbol)):d.quotes);
+  const att=async i=>{const r=await tfetch(RELAYS[i](u),9000);if(r.status===404)throw Object.assign(Error('symbol nenalezen'),{final:1});if(!r.ok)throw Error('relay '+(i+1)+' HTTP '+r.status);const d=await parseRelay(r);if(!valid(d))throw Error('relay '+(i+1)+': neplatná odpověď');relay=i;rdN=0;return d};
+  try{return await Promise.any(RELAYS.map((_,i)=>att(i)))}catch(ag){const er=ag.errors||[],f=er.find(e=>e.final);if(f)throw f;rdN++;throw Error('veřejná relay nedostupná ('+(er.map(e=>e.message).join('; ')||'síť')+')')}}
+const CC={F:'EUR',SG:'EUR',DU:'EUR',BE:'EUR',DE:'EUR',MI:'EUR',PA:'EUR',AS:'EUR',MC:'EUR',BR:'EUR',HE:'EUR',LS:'EUR',VI:'EUR',IR:'EUR',ST:'SEK',SW:'CHF',WA:'PLN',CO:'DKK',OL:'NOK'};
+async function yahooBatch(items){/* všechny symboly jedním dotazem (Yahoo spark), podporuje starý i nový tvar odpovědi */
+  const d=await viaRelay('v8/finance/spark?range=1d&interval=1d&symbols='+encodeURIComponent(items.map(x=>x.ys).join(',')));
+  const rows=Array.isArray(d.spark?.result)?Object.fromEntries(d.spark.result.map(r=>[r.symbol,r.response?.[0]])):d,res={};
+  for(const x of items){const r=rows[x.ys];if(!r)continue;const m=r.meta||{},cl=r.close||r.indicators?.quote?.[0]?.close||[],last=[...cl].reverse().find(v=>v>0),price=m.regularMarketPrice>0?m.regularMarketPrice:last,ccy=m.currency||CC[x.ys.split('.').pop()];
+    if(price>0&&ccy)res[x.key]={p:price,ccy:ccy==='GBp'?'GBX':ccy,prev:m.chartPreviousClose??r.chartPreviousClose??r.previousClose,t:(m.regularMarketTime||(r.timestamp||[]).slice(-1)[0]||Date.now()/1000)*1000,src:'Yahoo '+x.ys}}
+  return res}
+async function yahoo(sym,isin){if(rdN>=10)throw Error('veřejná relay nedostupná (10 neúspěchů po sobě)');
+  const via=viaRelay;
+  if(!sym){const d=await via('v1/finance/search?quotesCount=1&q='+encodeURIComponent(isin));sym=d.quotes?.[0]?.symbol;if(!sym)throw Error('ISIN nenalezen')}
+  const m=(await via('v8/finance/chart/'+encodeURIComponent(sym)+'?range=1d&interval=1d')).chart?.result?.[0]?.meta;if(!m||!(m.regularMarketPrice>0))throw Error('symbol '+sym+' nenalezen');
+  return{symbol:sym,price:m.regularMarketPrice,prev:m.chartPreviousClose,ccy:m.currency==='GBp'?'GBX':m.currency,t:m.regularMarketTime*1000}}
+const tfetch=async(u,ms=7000,init={})=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{return await fetch(u,{...init,signal:c.signal})}catch(e){throw e.name==='AbortError'?Error('časový limit '+ms/1000+' s'):e}finally{clearTimeout(t)}};
+/* ===== Google Tabulka s GOOGLEFINANCE: ceny všech pozic bez klíče a bez serveru ===== */
+const GD={},CCX={ETR:'EUR',FRA:'EUR',BIT:'EUR',EPA:'EUR',AMS:'EUR',BME:'EUR',EBR:'EUR',HEL:'EUR',ELI:'EUR',VIE:'EUR',ISE:'EUR',STO:'SEK',CPH:'DKK',OSL:'NOK',SWX:'CHF',WSE:'PLN',LON:'GBX',HKG:'HKD'};
+const GX={DE:'ETR',UK:'LON',SE:'STO',IT:'BIT',FR:'EPA',NL:'AMS',ES:'BME',PL:'WSE',CH:'SWX',BE:'EBR',DK:'CPH',FI:'HEL',NO:'OSL',PT:'ELI',AT:'VIE',IE:'ISE'},EUISIN=['IE','LU','DE','FR','NL','GB','CH','SE','IT','ES','FI','DK','NO','BE','AT','PT'];
+const REVID=Object.fromEntries(Object.entries(IDS).map(([k,v])=>[v,k]));
+const gTick=p=>{if(p.cls==='krypto'){const c=REVID[p.sym]||String(p.name||'').toUpperCase();return /^[A-Z0-9]{2,10}$/.test(c)?'CURRENCY:'+c+'USD':p.sym}const m=p.sym.match(/^(.*)\.([A-Z]{2})$/);if(m&&GX[m[2]])return GX[m[2]]+':'+m[1];if(!m&&p.isin&&EUISIN.includes(p.isin.slice(0,2)))return 'ETR:'+p.sym;return p.sym};
+const sheetUrl=u=>{u=String(u||'').trim();if(!u)return '';let m;if(/\/pubhtml/.test(u))u=u.replace('/pubhtml','/pub');if(/\/pub(\?|$)/.test(u))return /output=/.test(u)?u:u+(u.includes('?')?'&':'?')+'output=csv';
+  if((m=u.match(/spreadsheets\/d\/([a-zA-Z0-9_-]+)/))&&!/\/d\/e\//.test(u))return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv&gid=${(u.match(/gid=(\d+)/)||[])[1]||0}`;return u};
+const parseCsv=t=>{const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';rows.push(r);r=[]}else c+=ch}if(c!==''||r.length){r.push(c);rows.push(r)}return rows};
+async function fetchSheetCsv(){const url=sheetUrl(SET.sheet);if(!url)throw Error('není zadaný odkaz na tabulku');let r;try{r=await tfetch(url,12000,{cache:'no-store'})}catch(e){throw Error(e.message+' (odkaz nejde otevřít; je tabulka zveřejněná jako CSV?)')}
+  if(!r.ok)throw Error('HTTP '+r.status+' (zveřejněte tabulku: Soubor → Sdílet → Publikovat na webu → CSV)');const tx=await r.text();
+  if(/^\s*<(!doctype|html)/i.test(tx))throw Error('místo CSV přišla webová stránka – při zveřejnění vyberte formát CSV');
+  const out={};for(const w of parseCsv(tx).slice(1)){const k=(w[0]||'').trim();if(k)out[k]={p:num(w[2]),raw:String(w[2]||'').trim(),tick:String(w[1]||'').trim(),ccy:String(w[3]||'').trim().toUpperCase(),prev:num(w[4])}}if(!Object.keys(out).length)throw Error('tabulka je prázdná');return out}
+/* Záložní čtení: Google tabulku lze načíst i jako skript (JSONP, gviz) – to prohlížeč nepovažuje za dotaz mezi weby, takže ho CORS neblokuje. Vyžaduje sdílení „Kdokoli s odkazem – Čtenář“. */
+const gsId=u=>{const m=String(u||'').match(/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);return m&&m[1]!=='e'?m[1]:null};
+function jsonpSheet(id,gid){return new Promise((res,rej)=>{const cb='ptGs'+Date.now(),sc=document.createElement('script');let done=false,t;
+  const end=f=>{if(done)return;done=true;clearTimeout(t);delete window[cb];sc.remove();f()};
+  t=setTimeout(()=>end(()=>rej(Error('časový limit 12 s'))),12000);
+  window[cb]=d=>end(()=>d&&d.status==='ok'&&d.table?res(d.table):rej(Error((d&&d.errors&&d.errors[0]&&(d.errors[0].detailed_message||d.errors[0].message))||'Google vrátil chybu')));
+  sc.onerror=()=>end(()=>rej(Error('Google tabulku nepustil – ve Sdílet nastavte „Kdokoli s odkazem – Čtenář“')));
+  sc.src=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json;responseHandler:${cb}&headers=1&gid=${gid||0}&_=${Date.now()}`;document.head.append(sc)})}
+const tableToMap=t=>{const out={};for(const r of t.rows||[]){const c=r.c||[],g=i=>c[i]||{},k=String(g(0).v??'').trim();if(!k)continue;
+  const nv=i=>typeof g(i).v==='number'?g(i).v:num(g(i).f||g(i).v);out[k]={p:nv(2),raw:String(g(2).f??g(2).v??'').trim(),tick:String(g(1).v??'').trim(),ccy:String(g(3).v??'').trim().toUpperCase(),prev:nv(4)}}
+  if(!Object.keys(out).length)throw Error('tabulka je prázdná');return out};
+async function fetchSheet(){const id=gsId(SET.sheet);let first;
+  try{return await fetchSheetCsv()}catch(e){first=e}
+  if(!id)throw Error(first.message+'. Zkuste místo odkazu pro publikování vložit běžnou adresu tabulky (…/spreadsheets/d/…/edit) a ve Sdílet nastavit „Kdokoli s odkazem – Čtenář“.');
+  try{return tableToMap(await jsonpSheet(id,(String(SET.sheet).match(/gid=(\d+)/)||[])[1]))}catch(e2){throw Error('přímé čtení: '+first.message+' | záložní čtení: '+e2.message)}}
+const YM={US:'',DE:'.DE',UK:'.L',SE:'.ST',IT:'.MI',FR:'.PA',NL:'.AS',ES:'.MC',PL:'.WA',CH:'.SW',BE:'.BR',DK:'.CO',FI:'.HE',NO:'.OL',PT:'.LS',AT:'.VI',IE:'.IR'};
+const ysOf=p=>{const sfx=(p.sym.match(/\.([A-Z]{2})$/)||[])[1];return sfx&&sfx in YM?p.sym.slice(0,-3)+YM[sfx]:p.sym};
+async function priceOne(p){const why=[],sfx=(p.sym.match(/\.([A-Z]{2})$/)||[])[1],ys=sfx&&sfx in YM?p.sym.slice(0,-3)+YM[sfx]:p.sym,byIsin=!sfx&&p.isin&&!/^US/.test(p.isin);
+  if(!sfx){if(!SET.fh)why.push('chybí Finnhub klíč – vložte ho nahoře na této stránce nebo v Nastavení');else try{const r=await tfetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(p.sym)}&token=${encodeURIComponent(SET.fh)}`);if(r.status===401||r.status===403)throw Error('chybný klíč');if(r.status===429)throw Error('limit požadavků');if(!r.ok)throw Error('HTTP '+r.status);
+    const d=await r.json();if(!d.c)throw Error('symbol nenalezen (free plán pokrývá jen USA)');S.px[p.key]={p:d.c,ccy:'USD',prev:d.pc,t:Date.now(),src:'Finnhub'};delete S.diag[p.key];return true}catch(e){why.push('Finnhub: '+e.message)}}
+  try{const d=await yahoo(byIsin?null:ys,p.isin);S.px[p.key]={p:d.price,ccy:d.ccy,prev:d.prev,t:d.t||Date.now(),src:'Yahoo '+d.symbol};delete S.diag[p.key];return true}catch(e){why.push('Yahoo: '+e.message)}
+  S.diag[p.key]=(GD[p.key]?GD[p.key]+' · ':'')+why.join(' · ')+' – nebo zadejte cenu ručně';return false}
+async function refresh(manual){
+  if(busy&&Date.now()-S.last>45000)busy=false;
+  if(busy){if(manual)toast('Načítání cen už běží, vydržte chvíli…');return}
+  if(!manual&&Date.now()-S.last<30*6e4)return;
+  if(manual)autoRetry=3;busy=true;S.last=Date.now();rdN=0;let ok=0,n=0;
+  try{
+    try{const r=await tfetch('https://api.frankfurter.dev/v1/latest?base=USD');if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();d.rates.USD=1;S.R=d.rates;await dbPut('kv',S.R,'fx')}catch(e){toast('Kurzy se nepodařilo načíst: '+e.message+'. Používám poslední uložené.')}
+    const coins=S.calc.pos.filter(p=>p.cls==='krypto');
+    if(coins.length)try{const r=await tfetch('https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&ids='+encodeURIComponent(coins.map(p=>p.sym).join(',')));if(!r.ok)throw Error('HTTP '+r.status+(r.status===429?' (limit)':''));const d=await r.json();
+      for(const p of coins){const q=d[p.sym];if(q?.usd){S.px[p.key]={p:q.usd,ccy:'USD',prev:q.usd/(1+(q.usd_24h_change||0)/100),t:Date.now(),src:'CoinGecko'};delete S.diag[p.key]}else S.diag[p.key]=`CoinGecko: neznámé ID „${p.sym}“ – zadejte cenu ručně`}}
+     catch(e){const rev=Object.fromEntries(Object.entries(IDS).map(([k,v])=>[v,k]));
+      for(const p of coins){const T=rev[p.sym];if(!T){S.diag[p.key]='CoinGecko: '+e.message+' (síť/CORS/limit); záloha Binance tuto minci nezná'+' – zadejte cenu ručně';continue}
+        try{const r=await tfetch('https://api.binance.com/api/v3/ticker/24hr?symbol='+T+'USDT',8000);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json(),px=+d.lastPrice;if(!(px>0))throw Error('bez ceny');S.px[p.key]={p:px,ccy:'USD',prev:+d.openPrice>0?+d.openPrice:undefined,t:Date.now(),src:'Binance (USDT)'};delete S.diag[p.key]}
+        catch(e2){S.diag[p.key]='CoinGecko: '+e.message+' · Binance: '+e2.message}}}
+    const P0=S.calc.pos.filter(p=>p.cls==='akcie');n=P0.length;P0.forEach(p=>{S.diag[p.key]='načítám…'});if(manual)toast('Načítám ceny…');render();
+    const viaSheet=new Set();
+    let sheetMap=null;
+    if(SET.sheet)try{const m=await fetchSheet();sheetMap=m;for(const p of P0){const row=m[p.key];if(!row){GD[p.key]=S.diag[p.key]='není v Google tabulce (vygenerujte ji znovu v Nastavení)';continue}
+      if(!(row.p>0)){GD[p.key]=S.diag[p.key]='Google Finance '+(row.tick||'')+': '+(row.raw||'prázdná buňka')+' (upravte ticker ve sloupci B tabulky)';continue}
+      const sfx=(p.sym.match(/\.([A-Z]{2})$/)||[])[1];S.px[p.key]={p:row.p,ccy:(/^[A-Z]{3}$/.test(row.ccy)&&row.ccy)||CCX[(row.tick||'').split(':')[0]]||(sfx&&CC[(YM[sfx]||'').slice(1)])||'USD',prev:row.prev>0?row.prev:undefined,t:Date.now(),src:'Google Finance'};delete S.diag[p.key];delete GD[p.key];viaSheet.add(p.key);ok++}}
+     catch(e){toast('Google Tabulka: '+e.message)}
+    if(SET.sheet&&sheetMap)for(const p of S.calc.pos.filter(p=>p.cls==='krypto')){const row=sheetMap[p.key],fresh=S.px[p.key]&&Date.now()-S.px[p.key].t<6e4;
+      if(!row){if(!fresh)S.diag[p.key]=(S.diag[p.key]||'bez ceny')+' · v Google tabulce chybí, vygenerujte obsah znovu v Nastavení';continue}
+      if(fresh)continue;
+      if(!(row.p>0)){S.diag[p.key]='Google Finance '+(row.tick||'')+': '+(row.raw||'prázdná buňka')+' (mince v Google Finance chybí; zadejte cenu ručně)';continue}
+      S.px[p.key]={p:row.p,ccy:(/^[A-Z]{3}$/.test(row.ccy)&&row.ccy)||((row.tick||'').match(/^CURRENCY:[A-Z0-9]+([A-Z]{3})$/)||[])[1]||'USD',prev:row.prev>0?row.prev:undefined,t:Date.now(),src:'Google Finance '+(row.tick||'')};delete S.diag[p.key];ok++}
+    const P=P0.filter(p=>!viaSheet.has(p.key));
+    const run=async(list,conc,gap)=>{let i=0;const bad=[];const w=async()=>{while(i<list.length){const p=list[i++];try{if(await priceOne(p))ok++;else bad.push(p)}catch(e){S.diag[p.key]='Chyba: '+e.message;bad.push(p)}if(gap)await new Promise(r=>setTimeout(r,gap))}};await Promise.all(Array.from({length:conc},w));return bad};
+    let yDown=false;const isX=p=>/\.[A-Z]{2}$/.test(p.sym),X=P.filter(isX),got={};
+    if(X.length)try{Object.assign(got,await yahooBatch(X.map(p=>({key:p.key,ys:ysOf(p)}))));for(const[k,v]of Object.entries(got)){S.px[k]=v;delete S.diag[k];ok++}}catch(e){X.forEach(p=>S.diag[p.key]='Yahoo (dávka): '+e.message);try{await yahoo(ysOf(X[0]),null)}catch(e2){if(/nedostupná/.test(e2.message))yDown=true}}
+    if(yDown){rdN=10;toast('Veřejná relay k Yahoo teď neodpovídají. Evropské ceny zkusím znovu za 5 minut, mezitím platí poslední načtené.')}
+    const bA=await run(P.filter(p=>!isX(p)),6,0),bB=yDown?[]:await run(X.filter(p=>!got[p.key]),2,300),again=[...bA,...bB];
+    let left=again;for(const wait of [1500,3000]){if(!left.length||yDown)break;rdN=0;await new Promise(r=>setTimeout(r,wait));left=await run(left,1,700)}
+    /* německé tituly, které Yahoo pod Xetrou (.DE) nezná: zkusit Frankfurt, Stuttgart, Düsseldorf, Berlín – jedním dotazem */
+    const live=k=>String(S.px[k]?.src||'').startsWith('Yahoo'),miss=X.filter(p=>!live(p.key)&&/\.DE$/.test(p.sym)),ALT=['.F','.SG','.DU','.BE'];
+    if(miss.length&&!yDown)try{const g=await yahooBatch(miss.flatMap(p=>ALT.map(e=>({key:p.key,ys:ysOf(p).replace(/\.[A-Z]+$/,'')+e}))));
+      for(const[k,v]of Object.entries(g))if(!live(k)){S.px[k]=v;delete S.diag[k];ok++}}catch{}
+    if(!yDown)miss.filter(p=>!live(p.key)).forEach(p=>{S.diag[p.key]=(S.diag[p.key]||'Yahoo: symbol nenalezen')+' (zkoušeno i '+ALT.map(e=>ysOf(p).replace(/\.[A-Z]+$/,'')+e).join(', ')+')'})
+    await dbPut('kv',S.px,'px');
+    if(n)toast(`Ceny akcií: načteno ${ok} z ${n}.`+(ok<n?' U zbylých vidíte důvod v tabulce.':''))
+  }catch(e){toast('Načítání cen selhalo: '+e.message)}
+  finally{busy=false;if(n&&ok<n&&autoRetry-->0)setTimeout(()=>{S.last=0;refresh(false)},300000);S.calc.pos.forEach(p=>{if(S.diag[p.key]==='načítám…')S.diag[p.key]='nedokončeno – klikněte na Obnovit ceny (Nastavení)'});render()}}
+
+/* ===== shell ===== */
+const gain=sc=>{const t=totals(sc),real=S.calc.real.filter(r=>!r.inc&&inScope(r.cls,sc)).reduce((n,r)=>n+r.proceeds-r.cost,0);return{t,g:t.val-t.cost+real}};
+function hero(sc){const{t,g}=gain(sc),ts=S.calc.pos.filter(p=>inScope(p.cls,sc)).map(p=>PX(p)).filter(x=>x&&!x.est&&!x.manual).map(x=>x.t);
+  return el('div',{class:'hero'},el('span',{class:'mut'},'Hodnota pozic'),el('b',{class:'v'},money(t.val)),el('div',{},'Celkový zisk ',sgn(g,[money(Math.abs(g))])),el('div',{},'Dnes ',sgn(t.day,[money(Math.abs(t.day))])),
+    el('small',{class:'mut'},(ts.length?'Ceny aktualizovány '+new Date(Math.max(...ts)).toLocaleString('cs-CZ'):'Ceny zatím nebyly staženy')+(navigator.onLine?'':', jste offline')))}
+function mSum(){const m=vSum();if(!S.tx.length)return m;m.querySelector('h2').remove();const g=m.querySelector('.grid'),cards=[...m.querySelectorAll('.charts>.card')],line=cards.find(c=>/v čase/.test(c.querySelector('h3').textContent));
+  const top=el('div',{},el('h2',{},'Největší pozice'),S.calc.pos.filter(p=>p.val>0).sort((a,b)=>b.val-a.val).slice(0,5).map(p=>el('button',{class:'item',onclick:()=>detail(p.key)},el('b',{},p.sym),el('span',{},money(p.val),el('small',{},pct(p.val-p.cost,p.cost))))),el('button',{class:'full',onclick:()=>go('stk')},'Všechny pozice'));
+  m.prepend(hero('all'),line||'',top);return m}
+function mPos(cls){const m=vPos(cls),g=m.querySelector('.grid');m.querySelector('h2').remove();if(g){const d=el('details',{},el('summary',{},'Všechny ukazatele'));g.replaceWith(d);d.append(g,el('br'))}
+  if(S.tx.length)m.prepend(hero(cls));m.prepend(seg([['stk','Akcie a ETF'],['cry','Krypto']]));return m}
+const seg=l=>el('div',{class:'seg'},l.map(([v,t])=>el('button',{'aria-pressed':String(S.view===v),onclick:()=>go(v)},t)));
+function keyCard(){if(SET.fh)return'';const i=el('input',{placeholder:'Vložte klíč','aria-label':'Finnhub klíč',class:'full'});
+  return el('div',{class:'card'},el('b',{class:'wr'},'⚠ Chybí Finnhub klíč'),el('p',{class:'mut'},'Bez něj nejdou ceny amerických akcií.'),i,el('button',{class:'p full',onclick:async()=>{const k=i.value.trim();if(!k)return toast('Vložte klíč.');SET.fh=k;saveSet();toast('Klíč uložen, načítám ceny…');render();await refresh(true)}},'Uložit a načíst ceny'))}
+const HS=()=>seg([['tx','Transakce'],['hist','Importy']]);
+const VIEWS={sum:mSum,stk:()=>mPos('akcie'),cry:()=>mPos('krypto'),tx:()=>el('div',{},HS(),vTx()),hist:()=>el('div',{},HS(),histList()),imp:vImp,
+  set:()=>{const m=vSet();m.querySelector('h2').after(el('button',{class:'p full',onclick:()=>go('imp')},'Import souborů'),keyCard());return m}};
+const go=v=>{S.view=v;render();scrollTo(0,0)};
+function addMenu(){const d=sheet('Přidat');d.append(el('button',{class:'p full',onclick:()=>{d.close();addTx()}},'Přidat transakci'),el('button',{class:'full',onclick:()=>{d.close();go('imp')}},'Importovat soubor'))}
+function render(){compute();const y=scrollY;$n.replaceChildren(...[['sum','◔','Přehled',['sum']],['stk','▤','Portfolio',['stk','cry']],['add','+','',[]],['tx','↻','Historie',['tx','hist']],['set','⋯','Více',['set','imp']]].map(([id,ic,l,on])=>id==='add'?el('button',{class:'add','aria-label':'Přidat',onclick:addMenu},'+'):el('button',{onclick:()=>go(id),'aria-current':on.includes(S.view)?'page':null},el('b',{},ic),l)));
+  $m.replaceChildren(VIEWS[S.view]());scrollTo(0,y)}
+const $n=document.getElementById('nav'),$m=document.getElementById('main');
+document.getElementById('eye').onclick=()=>{SET.priv=!SET.priv;saveSet()};
+let y0=null;addEventListener('touchstart',e=>{y0=scrollY<=0&&!e.target.closest('dialog')?e.touches[0].clientY:null},{passive:true});
+addEventListener('touchend',e=>{if(y0!=null&&e.changedTouches[0].clientY-y0>110)refresh(true);y0=null},{passive:true});
+addEventListener('online',()=>{S.last=0;refresh()});addEventListener('offline',()=>render());navigator.storage?.persist?.();
+async function reload(){S.tx=await dbAll('tx');S.batches=await dbAll('batches')}
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='p'&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){SET.priv=!SET.priv;saveSet()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},60000);
+(async()=>{saveSet();try{const k=JSON.parse(localStorage.getItem('pt_key')||'null');if(k&&!SET.fh){SET.fh=String(k).trim();saveSet();setTimeout(()=>toast('Finnhub klíč převzat ze starého trackeru.'),600)}}catch{}try{await reload();S.px=(await dbGet('kv','px'))||{};S.R=(await dbGet('kv','fx'))||{};S.man=(await dbGet('kv','man'))||{};for(const[k,v]of Object.entries(S.px))if(v.src==='ručně'&&!S.man[k])S.man[k]=v}catch(e){toast('IndexedDB není dostupná: '+e.message)}render();refresh()})();
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body></html>
